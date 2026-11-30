@@ -1,0 +1,67 @@
+# LAH Video Studio
+
+把 Love At Home 每周的教育视频流程自动化，在你的 Mac 本地运行：
+
+1. **选题**：每周一 Claude 给出 3 个 home care 选题，你也可以自己输入。
+2. **Source document**：Claude 用 web search 查官方来源（My Aged Care、NDIS 等），按 SOP 的 Prompt B 写好资料。**你审核、可直接修改，点「批准」后才继续**（对应 SOP 审核 2）。
+3. **NotebookLM**：Playwright 打开你本机的 Chrome（已登录的 Google 账号），完成以下步骤：
+   - 新建 notebook，上传资料；
+   - 在 Video Overview 里设置语言、比例和 instructions，然后开始生成；
+   - 遇到确认弹窗自动点掉（不会点任何删除类按钮）；
+   - 生成完成后自动下载。
+   页面上会显示进度和 NotebookLM 的实时截图。
+4. **剪辑**：ffmpeg 自动识别并裁掉 NotebookLM 结尾的品牌卡，在右下角加 `watermark_badge.png`，再接上对应语言和比例的 outro。
+5. **交付**：页面上可以在线播放和下载 MP4。如果设置了 `DRIVE_SYNC_DIR`，成片还会复制到 Google Drive 文件夹。Claude 同时按 Prompt C 写好 YouTube、Facebook、小红书、视频号的标题、文案和 tags。
+6. **保留 7 天**：每次开始新任务、以及每周一的定时任务，都会删除超过 7 天的本地视频。Google Drive 里的副本不会删。
+
+不会自动发布到任何平台。发布前请完整看一遍视频（SOP 审核 3、4）。
+
+## 第一次使用
+
+```bash
+npm install
+cp .env.example .env      # 填 ANTHROPIC_API_KEY，或者用 `ant auth login`
+npm run login             # 弹出 Chrome，登录一次 Google 账号；登录状态保存在 data/chrome-profile
+npm start                 # 打开 http://localhost:4310
+```
+
+可选：
+
+- **每周一 08:00 自动生成选题**：`./scripts/install-weekly.sh`（会安装一个 launchd 任务，卸载命令写在脚本开头）。
+- **自动传 Google Drive**：安装 [Google Drive for desktop](https://www.google.com/drive/download/)，在 `.env` 里把 `DRIVE_SYNC_DIR` 设为里面的某个文件夹，例如 `~/Library/CloudStorage/GoogleDrive-<你的账号>/My Drive/LAH videos`。
+- **品牌信息**：在 `prompts/brand.md` 里填已核实的电话、邮箱和网址。Claude 写资料和文案时只会用这里的信息。
+
+## 素材
+
+`ASSETS_DIR`（默认 `~/Desktop/loveathome`）需要包含：
+
+| 文件 | 用途 |
+|---|---|
+| `watermark_badge.png` | 右下角水印 |
+| `LoveAtHome_outro_{EN,ZH}_{16x9,9x16}.mp4` | 结尾 outro |
+| `结尾竖版中文带语音.mov` | 中文竖屏的 outro（带语音，存在时优先使用） |
+
+手动剪一个已有的 NotebookLM 视频：
+
+```bash
+npm run compose -- raw.mp4 ZH 9x16 final.mp4
+```
+
+## Prompts
+
+`prompts/` 下的文件来自 SOP，可以直接改：`topics.md`（Prompt A）、`source-doc.md`（Prompt B）、`notebooklm.md`（NotebookLM instructions）、`publishing.md`（Prompt C）、`brand.md`（品牌信息）。
+
+## 已知限制
+
+- NotebookLM 没有生成视频的 API，只能靠 Playwright 点网页。Google 改界面后，`src/notebooklm.ts` 里的选择器可能失效。每一步都会截图存到 `data/jobs/<id>/`，出错时可以看截图定位问题，然后点「重试」。
+- 一个 Chrome profile 同一时间只能生成一个视频，任务会自动排队。生成期间电脑不能休眠。
+- NotebookLM 画面底部中间的小水印裁不掉，只能裁掉结尾的品牌卡。
+- 如果 studio 在生成过程中被重启，正在跑的任务会被标为失败，点「重试」即可：已经下载的原片和已批准的资料都会保留。
+
+## 开发
+
+```bash
+npm test          # vitest
+npm run typecheck
+npm run dev       # 改代码自动重启
+```

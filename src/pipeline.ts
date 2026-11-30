@@ -1,0 +1,130 @@
+import fs from "node:fs";
+import path from "node:path";
+import { loadPrompt, writePublishing, writeSourceDoc } from "./claude.ts";
+import { composeVideo } from "./compose.ts";
+import { config, languageName } from "./config.ts";
+import { createJob, getJob, log, updateJob, type Job } from "./db.ts";
+import { generateVideoOverview } from "./notebooklm.ts";
+import { purgeExpiredVideos } from "./retention.ts";
+
+export const jobDir = (id: string) => path.join(config.jobsDir, id);
+export const latestScreenshot = new Map<string, string>();
+
+const fail = (id: string, err: unknown) => {
+  const message = err instanceof Error ? err.message : String(err);
+  log(id, `FAILED: ${message}`);
+  updateJob(id, { status: "failed", error: message, step: "Failed" });
+};
+
+const progress = (id: string) => (msg: string) => {
+  log(id, msg);
+  updateJob(id, { step: msg });
+};
+
+/** Step 1: create the job and have Claude research and write the source document. */
+export function startJob(input: Parameters<typeof createJob>[0]): Job {
+  const job = createJob(input);
+  fs.mkdirSync(jobDir(job.id), { recursive: true });
+  void (async () => {
+    try {
+      const purged = purgeExpiredVideos(config.retentionDays);
+      if (purged) log(job.id, `Cleaned up ${purged} expired video(s)`);
+      progress(job.id)("Claude is researching official sources and writing the source document");
+      const doc = await writeSourceDoc(
+        { topic: job.topic, coreQuestion: job.core_question, language: job.language },
+        progress(job.id),
+      );
+      updateJob(job.id, { source_doc: doc, status: "awaiting_approval", step: "Source document ready: review and approve" });
+      log(job.id, "Source document ready for review");
+    } catch (err) {
+      fail(job.id, err);
+    }
+  })();
+  return job;
+}
+
+// NotebookLM runs in one Chrome profile, so videos are generated one at a time.
+let queue: Promise<void> = Promise.resolve();
+
+/** Step 2 (after a human approves the source document): NotebookLM → compose → copy → deliver. */
+export function approveAndGenerate(id: string, editedDoc?: string): Job {
+  const job = getJob(id);
+  if (!job) throw new Error("Job not found");
+  if (job.status !== "awaiting_approval" && job.status !== "failed") throw new Error(`Job is ${job.status}`);
+  const doc = editedDoc?.trim() || job.source_doc;
+  if (!doc) throw new Error("No source document");
+  updateJob(id, { source_doc: doc, status: "generating", error: null, step: "Waiting for NotebookLM (queued)" });
+  log(id, "Source document approved");
+  queue = queue.then(() => runVideo(id)).catch(() => {});
+  return getJob(id)!;
+}
+
+async function runVideo(id: string) {
+  const job = getJob(id)!;
+  const dir = jobDir(id);
+  fs.mkdirSync(dir, { recursive: true });
+  const report = progress(id);
+  try {
+    let raw = job.raw_video && fs.existsSync(job.raw_video) ? job.raw_video : null;
+    if (!raw) {
+      // NotebookLM gets the approved document without the draft banner.
+      const sourceFile = path.join(dir, `LAH-${job.language}-source.txt`);
+      fs.writeFileSync(sourceFile, job.source_doc!.replace(/^DRAFT — NOT APPROVED FOR PUBLICATION\.?\s*/m, ""));
+      raw = await generateVideoOverview(
+        {
+          title: `LAH — ${job.topic} — ${job.language}`,
+          sourceFile,
+          instructions: loadPrompt("notebooklm", {
+            LANGUAGE: languageName[job.language],
+            CORE_QUESTION: job.core_question,
+          }),
+          language: job.language,
+          aspect: job.aspect,
+          outDir: dir,
+        },
+        {
+          onProgress: report,
+          onNotebook: (url) => updateJob(id, { notebook_url: url }),
+          onScreenshot: (file) => latestScreenshot.set(id, file),
+        },
+      );
+      updateJob(id, { raw_video: raw });
+    }
+
+    let finalPath = job.final_video && fs.existsSync(job.final_video) ? job.final_video : null;
+    if (!finalPath) {
+      updateJob(id, { status: "composing" });
+      const slug = job.topic.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60);
+      finalPath = path.join(dir, `${new Date(job.created_at).toLocaleDateString("en-CA")}_${slug}_${job.language}_${job.aspect}.mp4`);
+      await composeVideo({ raw, language: job.language, aspect: job.aspect, out: finalPath, onProgress: report });
+      updateJob(id, { final_video: finalPath });
+    }
+
+    if (config.driveSyncDir && !job.drive_path) {
+      const target = path.join(config.driveSyncDir, path.basename(finalPath));
+      fs.copyFileSync(finalPath, target);
+      updateJob(id, { drive_path: target });
+      report("Copied to the Google Drive folder");
+    }
+
+    updateJob(id, { status: "writing_copy" });
+    report("Claude is writing titles, captions and hashtags");
+    const publishing = await writePublishing({ topic: job.topic, language: job.language, sourceDoc: job.source_doc! });
+    updateJob(id, { publishing: JSON.stringify(publishing), status: "done", step: "Done: review the video before publishing" });
+    log(id, "Done");
+  } catch (err) {
+    fail(id, err);
+  }
+}
+
+/** Retry from the step that failed (keeps the source document and any downloaded video). */
+export function retry(id: string): Job {
+  const job = getJob(id);
+  if (!job) throw new Error("Job not found");
+  if (job.status !== "failed") throw new Error(`Job is ${job.status}`);
+  if (!job.source_doc) {
+    // Failed while drafting: start drafting again in a fresh job.
+    return startJob({ topic: job.topic, core_question: job.core_question, language: job.language, aspect: job.aspect });
+  }
+  return approveAndGenerate(id);
+}

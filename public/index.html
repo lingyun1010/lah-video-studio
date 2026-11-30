@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LAH Video Studio</title>
+<style>
+  :root {
+    --navy: #23465a; --coral: #be6454; --bg: #f6f7f6; --text: #24333d; --muted: #60717c;
+    --line: #dce3e6; --ok: #157a61; --warn: #a86a12; --bad: #b3261e; --card: #fff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "PingFang SC", sans-serif; }
+  header { background: var(--navy); color: #fff; padding: 18px 28px; display: flex; align-items: baseline; gap: 14px; }
+  header h1 { font-size: 20px; margin: 0; }
+  header span { color: #cfe2e9; font-size: 13px; }
+  main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 22px; padding: 22px 28px; max-width: 1500px; margin: 0 auto; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  h2 { font-size: 16px; color: var(--navy); margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  h3 { font-size: 14px; color: var(--coral); margin: 18px 0 8px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #9bb7c3; background: #fff; color: var(--navy); padding: 6px 12px; font-weight: 600; }
+  button.primary { background: var(--coral); border-color: var(--coral); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #e49a7c; outline-offset: 2px; }
+  input, textarea, select { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; color: var(--text); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .topic { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .topic strong { display: block; }
+  .topic small { color: var(--muted); display: block; margin: 4px 0 8px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 12px; padding: 2px 8px; background: #fbe9e4; color: #8a4439; }
+  .job { padding: 10px 12px; border-radius: 9px; cursor: pointer; border: 1px solid transparent; display: grid; gap: 2px; }
+  .job:hover { background: #f1f5f5; }
+  .job.active { border-color: var(--navy); background: #eef4f6; }
+  .job small { color: var(--muted); }
+  .status { font-size: 12px; font-weight: 700; }
+  .s-done { color: var(--ok); } .s-failed { color: var(--bad); } .s-awaiting_approval { color: var(--warn); }
+  .s-drafting, .s-generating, .s-composing, .s-writing_copy { color: var(--navy); }
+  .empty { color: var(--muted); font-size: 14px; }
+  .log { font: 12px/1.6 ui-monospace, Menlo, monospace; background: #fbfcfc; border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .shot { max-width: 100%; border: 1px solid var(--line); border-radius: 8px; margin-top: 10px; }
+  textarea.doc { min-height: 380px; font: 13px/1.6 ui-monospace, Menlo, monospace; }
+  video { max-height: 560px; max-width: 100%; border-radius: 10px; background: #000; display: block; }
+  .copy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .platform { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .platform h4 { margin: 0 0 6px; color: var(--navy); display: flex; justify-content: space-between; align-items: center; }
+  .platform p { margin: 4px 0; white-space: pre-wrap; font-size: 14px; }
+  .platform .tags { color: #186687; }
+  .notice { border-left: 4px solid var(--coral); background: #fff6f2; padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14px; margin: 10px 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+  a { color: #186687; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><h1>LAH Video Studio</h1><span>选题 → source document 审核 → NotebookLM → 水印 + outro → 文案</span></header>
+<main>
+  <div>
+    <section>
+      <h2>本周选题 <button id="refresh">重新生成</button></h2>
+      <div id="topics" class="empty">加载中…</div>
+    </section>
+    <section>
+      <h2>新建视频</h2>
+      <form id="newjob">
+        <label for="topic">选题</label>
+        <input id="topic" required placeholder="例如：Support at Home 个人护理真的全免费吗？" />
+        <label for="question">核心问题（可选）</label>
+        <input id="question" placeholder="这条视频回答的一个问题" />
+        <div class="row">
+          <div><label for="language">语言</label>
+            <select id="language"><option value="ZH">中文</option><option value="EN">English</option></select></div>
+          <div><label for="aspect">比例</label>
+            <select id="aspect"><option value="9x16">9:16 竖屏</option><option value="16x9">16:9 横屏</option></select></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">开始：写 source document</button></div>
+      </form>
+    </section>
+    <section>
+      <h2>任务</h2>
+      <div id="jobs" class="empty">还没有任务</div>
+    </section>
+  </div>
+  <div id="detail"><section><p class="empty">选一个选题开始，或者点左边的任务查看进度。</p></section></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const statusText = {
+  drafting: "Claude 写资料中", awaiting_approval: "等你审核", generating: "NotebookLM 生成中",
+  composing: "加水印和 outro", writing_copy: "写文案中", done: "完成", failed: "失败",
+};
+let activeId = null;
+let state = { topics: [], jobs: [], retentionDays: 7 };
+let docDirty = false;
+let lastDetailHtml = "";
+let lastJobsHtml = "";
+let lastTopicsHtml = "";
+const localDate = (iso) => new Date(iso).toLocaleDateString("en-CA");
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { headers: { "content-type": "application/json" }, ...opts });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body;
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function renderTopics() {
+  const el = $("#topics");
+  if (!state.topics.length) { el.innerHTML = '<p class="empty">还没有选题。点「重新生成」，或每周一自动生成。</p>'; return; }
+  const html = state.topics.map((t, i) => `
+    <div class="topic">
+      <strong>${esc(t.title_zh)}</strong>
+      <small>${esc(t.title_en)}<br>${esc(t.rationale)}</small>
+      ${t.time_sensitive ? '<span class="tag">政策时效</span> ' : ""}
+      <div class="actions"><button data-use="${i}" data-lang="ZH">用这个（中文）</button><button data-use="${i}" data-lang="EN">English</button></div>
+    </div>`).join("");
+  if (html !== lastTopicsHtml) { el.innerHTML = html; lastTopicsHtml = html; }
+}
+
+function renderJobs() {
+  const el = $("#jobs");
+  if (!state.jobs.length) { el.innerHTML = '<p class="empty">还没有任务</p>'; return; }
+  const html = state.jobs.map((j) => `
+    <div class="job ${j.id === activeId ? "active" : ""}" data-job="${j.id}">
+      <span>${esc(j.topic)}</span>
+      <small><span class="status s-${j.status}">${statusText[j.status] || j.status}</span> · ${j.language} · ${j.aspect.replace("x", ":")} · ${localDate(j.created_at)}</small>
+    </div>`).join("");
+  if (html !== lastJobsHtml) { el.innerHTML = html; lastJobsHtml = html; }
+}
+
+function copyButton(text, label = "复制") {
+  return `<button data-copy="${esc(text)}">${label}</button>`;
+}
+
+function renderPublishing(p) {
+  const names = { youtube: "YouTube", facebook: "Facebook", xiaohongshu: "小红书", wechat_channels: "视频号" };
+  return `<div class="copy-grid">${Object.entries(names).map(([k, name]) => {
+    const c = p[k]; if (!c) return "";
+    const tags = c.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ");
+    const all = `${c.title}\n\n${c.caption}\n\n${c.cta}\n\n${tags}`;
+    return `<div class="platform">
+      <h4>${name} ${copyButton(all, "复制全部")}</h4>
+      <p><strong>${esc(c.title)}</strong></p>
+      <p>${esc(c.caption)}</p>
+      <p>${esc(c.cta)}</p>
+      <p class="tags">${esc(tags)}</p>
+      <p><small>封面文字：${esc(c.cover_text)}</small></p>
+    </div>`;
+  }).join("")}</div>`;
+}
+
+async function renderDetail() {
+  if (!activeId) return;
+  const j = await api(`/api/jobs/${activeId}`);
+  const el = $("#detail");
+  const running = ["drafting", "generating", "composing", "writing_copy"].includes(j.status);
+  let html = `<section><h2>${esc(j.topic)} <span class="status s-${j.status}">${statusText[j.status]}</span></h2>
+    <p class="empty">${esc(j.step)}${j.notebook_url ? ` · <a href="${esc(j.notebook_url)}" target="_blank" rel="noreferrer">打开 NotebookLM notebook</a>` : ""}</p>`;
+  if (j.error) html += `<div class="notice">出错了：${esc(j.error)}</div><div class="actions"><button data-retry="${j.id}" class="primary">从失败的步骤重试</button></div>`;
+  html += `<h3>进度</h3><div class="log" id="log">${j.log.map((l) => `${new Date(l.at).toLocaleTimeString("en-GB")}  ${esc(l.message)}`).join("\n")}</div>`;
+  if (j.hasScreenshot && j.status === "generating") html += `<img class="shot" alt="NotebookLM 当前画面" src="/api/jobs/${j.id}/screenshot?t=${encodeURIComponent(j.updated_at)}">`;
+  html += `</section>`;
+
+  if (j.final_video && !j.video_deleted_at) {
+    const expires = new Date(new Date(j.updated_at).getTime() + state.retentionDays * 864e5);
+    html += `<section><h2>成片</h2><video controls src="/api/jobs/${j.id}/video"></video>
+      <div class="actions"><a href="/api/jobs/${j.id}/video?download=1"><button class="primary">下载 MP4</button></a>
+      <small class="empty">本地保留到 ${localDate(expires)}${j.drive_path ? ` · 已放入 Google Drive：${esc(j.drive_path)}` : ""}</small></div>
+      <div class="notice">发布前请完整看一遍：事实、数字、字幕和联系方式（SOP 审核 3）。</div></section>`;
+  } else if (j.video_deleted_at) {
+    html += `<section><p class="empty">本地视频已过期删除（${localDate(j.video_deleted_at)}）${j.drive_path ? "，Google Drive 里还有一份" : ""}。</p></section>`;
+  }
+  if (j.publishing) html += `<section><h2>发布文案和 tags</h2>${renderPublishing(JSON.parse(j.publishing))}</section>`;
+
+  if (j.source_doc) {
+    const editable = j.status === "awaiting_approval" || (j.status === "failed" && !j.raw_video);
+    html += `<section><h2>Source document ${editable ? "（可编辑）" : ""}</h2>`;
+    if (j.status === "awaiting_approval") html += `<div class="notice">请核对政策、金额和联系方式。可以直接改，批准后会发给 NotebookLM。</div>`;
+    html += `<textarea class="doc" id="doc" ${editable ? "" : "readonly"}>${esc(j.source_doc)}</textarea>`;
+    if (j.status === "awaiting_approval") html += `<div class="actions"><button class="primary" data-approve="${j.id}">批准并生成视频</button></div>`;
+    html += `</section>`;
+  }
+
+  // Re-render only when something changed, so buttons, the video player and edits stay put.
+  if (html === lastDetailHtml) return running;
+  lastDetailHtml = html;
+  // Keep the user's unsaved edits to the source document while polling.
+  const prevDoc = $("#doc");
+  const keep = docDirty && prevDoc ? prevDoc.value : null;
+  el.innerHTML = html;
+  if (keep !== null && $("#doc")) $("#doc").value = keep;
+  $("#doc")?.addEventListener("input", () => { docDirty = true; });
+  const log = $("#log"); if (log) log.scrollTop = log.scrollHeight;
+  return running;
+}
+
+async function refresh() {
+  state = await api("/api/state");
+  renderTopics(); renderJobs();
+  if (activeId) await renderDetail().catch(() => {});
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("button, .job");
+  if (!t) return;
+  try {
+    if (t.dataset.job) { activeId = t.dataset.job; docDirty = false; lastDetailHtml = ""; lastJobsHtml = ""; renderJobs(); await renderDetail(); }
+    if (t.dataset.use !== undefined) {
+      const topic = state.topics[Number(t.dataset.use)];
+      $("#topic").value = t.dataset.lang === "ZH" ? topic.title_zh : topic.title_en;
+      $("#question").value = topic.core_question;
+      $("#language").value = t.dataset.lang;
+      $("#topic").focus();
+    }
+    if (t.dataset.approve) {
+      t.disabled = true;
+      await api(`/api/jobs/${t.dataset.approve}/approve`, { method: "POST", body: JSON.stringify({ source_doc: $("#doc").value }) });
+      docDirty = false; await refresh();
+    }
+    if (t.dataset.retry) { t.disabled = true; const j = await api(`/api/jobs/${t.dataset.retry}/retry`, { method: "POST" }); activeId = j.id; await refresh(); }
+    if (t.dataset.copy !== undefined) {
+      await navigator.clipboard.writeText(t.dataset.copy);
+      const old = t.textContent; t.textContent = "已复制 ✓"; setTimeout(() => (t.textContent = old), 1800);
+    }
+    if (t.id === "refresh") {
+      t.disabled = true; t.textContent = "生成中…";
+      try { state.topics = (await api("/api/topics/refresh", { method: "POST" })).topics; renderTopics(); }
+      finally { t.disabled = false; t.textContent = "重新生成"; }
+    }
+  } catch (err) { alert(err.message); }
+});
+
+$("#newjob").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    const job = await api("/api/jobs", { method: "POST", body: JSON.stringify({
+      topic: $("#topic").value, core_question: $("#question").value, language: $("#language").value, aspect: $("#aspect").value,
+    }) });
+    activeId = job.id; docDirty = false; e.target.reset(); await refresh();
+  } catch (err) { alert(err.message); }
+});
+
+refresh();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
