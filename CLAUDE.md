@@ -1,0 +1,21 @@
+# CLAUDE.md
+
+Local tool (runs only on Lingyun's Mac) that automates Love At Home's weekly educational video workflow: topics → source document (human approval) → NotebookLM Video Overview via Playwright → ffmpeg trim + watermark + outro → download / Google Drive → publishing copy. User guide: `README.md`. Decisions: `docs/decisions.md`. Progress: `STATUS.md`.
+
+## Commands
+
+```bash
+npm start             # http://localhost:4310 (binds 127.0.0.1 only)
+npm run login         # one-time Google sign-in for data/chrome-profile
+npm run compose -- raw.mp4 ZH 9x16 out.mp4
+npm run weekly        # topic suggestions + 7-day cleanup
+npm test && npm run typecheck
+```
+
+## Rules
+
+- Never auto-publish to any platform (SOP: human approval before publishing). Drafts only (e.g. WeChat 公众号 draft box).
+- The source document must be approved by a human before NotebookLM runs.
+- NotebookLM auto-confirm must never click delete/remove buttons.
+- Ask before installing the launchd job (`scripts/install-weekly.sh`) or creating/pushing a GitHub repo.
+- `data/` (db, videos, Chrome profile with Google session) and `.env` are gitignored; never commit them.

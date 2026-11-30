@@ -20,7 +20,8 @@
 
 ```bash
 npm install
-cp .env.example .env      # 填 ANTHROPIC_API_KEY，或者用 `ant auth login`
+claude auth login         # 用 Claude 订阅登录本机的 Claude Code CLI（只需一次，不需要 API key）
+cp .env.example .env      # 按需修改素材目录、Google Drive 文件夹等
 npm run login             # 弹出 Chrome，登录一次 Google 账号；登录状态保存在 data/chrome-profile
 npm start                 # 打开 http://localhost:4310
 ```
@@ -50,6 +51,15 @@ npm run compose -- raw.mp4 ZH 9x16 final.mp4
 ## Prompts
 
 `prompts/` 下的文件来自 SOP，可以直接改：`topics.md`（Prompt A）、`source-doc.md`（Prompt B）、`notebooklm.md`（NotebookLM instructions）、`publishing.md`（Prompt C）、`brand.md`（品牌信息）。
+
+## Claude 是怎么调用的
+
+所有 Claude 步骤（选题、写 source document、写发布文案）都通过本机的 Claude Code CLI 以非交互模式运行（`claude -p`，见 `src/claude-cli.ts`），用的是 `claude auth login` 登录的订阅额度，不需要 `ANTHROPIC_API_KEY`。
+
+- 写 source document 时只开放 `WebSearch` 和 `WebFetch` 两个工具，页面上会显示每次搜索的关键词；选题和文案不开放任何工具。
+- 运行时会忽略你的 CLAUDE.md、hooks、plugins 和 MCP 配置（`--safe-mode`），也会去掉环境里的 `ANTHROPIC_*` 变量，避免误用 API key。
+- 如果提示没登录，在 terminal 里跑一次 `claude auth login` 再点「重试」。如果 `claude` 不在 PATH 里，在 `.env` 里设 `CLAUDE_BIN`。
+- 订阅有用量上限：写一份 source document 大约要几分钟和十几次搜索。
 
 ## 已知限制
 

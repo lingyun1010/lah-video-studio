@@ -4,6 +4,7 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 NPM="$(command -v npm)"
+CLAUDE="$(command -v claude)" || { echo "claude CLI not found: install Claude Code and run 'claude auth login' first" >&2; exit 1; }
 LABEL=com.loveathome.video-studio.weekly
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 mkdir -p "$DIR/data"
@@ -15,7 +16,7 @@ cat > "$PLIST" <<PL
   <key>Label</key><string>$LABEL</string>
   <key>WorkingDirectory</key><string>$DIR</string>
   <key>ProgramArguments</key><array><string>$NPM</string><string>run</string><string>weekly</string></array>
-  <key>EnvironmentVariables</key><dict><key>PATH</key><string>$(dirname "$NPM"):/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>$(dirname "$NPM"):$(dirname "$CLAUDE"):/usr/local/bin:/usr/bin:/bin</string></dict>
   <key>StartCalendarInterval</key><dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>8</integer><key>Minute</key><integer>0</integer></dict>
   <key>StandardOutPath</key><string>$DIR/data/weekly.log</string>
   <key>StandardErrorPath</key><string>$DIR/data/weekly.log</string>

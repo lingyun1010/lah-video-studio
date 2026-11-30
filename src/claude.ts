@@ -1,11 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { runClaude, runClaudeJson } from "./claude-cli.ts";
 import { config, languageName, type Language } from "./config.ts";
-
-const client = new Anthropic();
 
 export function loadPrompt(name: string, vars: Record<string, string>): string {
   const raw = fs.readFileSync(path.join(config.promptsDir, `${name}.md`), "utf8");
@@ -17,11 +14,6 @@ export function brandDetails(): string {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-
-function refusalCheck(msg: { stop_reason: string | null }) {
-  if (msg.stop_reason === "refusal") throw new Error("Claude declined this request (stop_reason: refusal)");
-  if (msg.stop_reason === "max_tokens") throw new Error("Claude ran out of output tokens");
-}
 
 // ---------- Weekly topics ----------
 
@@ -46,15 +38,8 @@ export async function suggestTopics(recent: string[]): Promise<Topics> {
     TODAY: today(),
     RECENT_TOPICS: recent.length ? recent.map((t) => `- ${t}`).join("\n") : "(none yet)",
   });
-  const res = await client.messages.parse({
-    model: config.model,
-    max_tokens: 16000,
-    output_config: { effort: "medium", format: zodOutputFormat(TopicsSchema) },
-    messages: [{ role: "user", content: prompt }],
-  });
-  refusalCheck(res);
-  if (!res.parsed_output) throw new Error("Could not parse topic suggestions");
-  return res.parsed_output.topics;
+  const res = await runClaudeJson(TopicsSchema, { prompt, model: config.model, effort: "medium" });
+  return res.topics;
 }
 
 // ---------- Source document (web research) ----------
@@ -71,46 +56,17 @@ export async function writeSourceDoc(
     BRAND_DETAILS: brandDetails(),
   });
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: prompt }];
-  // Web search runs server-side; a long research turn can pause (pause_turn) and must be resumed.
-  for (let round = 0; round < 5; round++) {
-    const stream = client.beta.messages.stream({
-      model: config.model,
-      max_tokens: 64000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "high" },
-      tools: [
-        {
-          type: "web_search_20260209",
-          name: "web_search",
-          max_uses: 12,
-          user_location: { type: "approximate", country: "AU", city: "Sydney", timezone: "Australia/Sydney" },
-        },
-      ],
-      messages,
-    });
-    stream.on("contentBlock", (block) => {
-      if (block.type === "server_tool_use") {
-        const q = (block.input as { query?: string })?.query;
-        if (q) onProgress(`Searching: ${q}`);
-      }
-    });
-    const msg = await stream.finalMessage();
-    if (msg.stop_reason === "pause_turn") {
-      messages.push({ role: "assistant", content: msg.content });
-      continue;
-    }
-    refusalCheck(msg);
-    const text = msg.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("")
-      .trim();
-    if (!text) throw new Error("Claude returned an empty source document");
-    return text;
-  }
-  throw new Error("Research did not finish after 5 rounds");
+  // Claude Code's WebSearch/WebFetch tools do the research; each search shows up as progress.
+  const res = await runClaude({
+    prompt,
+    model: config.model,
+    effort: "high",
+    tools: ["WebSearch", "WebFetch"],
+    onProgress,
+    timeoutMs: 30 * 60 * 1000,
+  });
+  if (!res.text) throw new Error("Claude returned an empty source document");
+  return res.text;
 }
 
 // ---------- Publishing package ----------
@@ -141,13 +97,5 @@ export async function writePublishing(input: {
     BRAND_DETAILS: brandDetails(),
     SOURCE_DOC: input.sourceDoc,
   });
-  const res = await client.messages.parse({
-    model: config.model,
-    max_tokens: 16000,
-    output_config: { effort: "medium", format: zodOutputFormat(PublishingSchema) },
-    messages: [{ role: "user", content: prompt }],
-  });
-  refusalCheck(res);
-  if (!res.parsed_output) throw new Error("Could not parse publishing package");
-  return res.parsed_output;
+  return runClaudeJson(PublishingSchema, { prompt, model: config.model, effort: "medium" });
 }
