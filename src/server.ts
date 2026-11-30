@@ -15,7 +15,7 @@ db.prepare(
 
 export async function refreshTopics() {
   const topics = await suggestTopics(recentTopicTitles());
-  const week = new Date().toISOString().slice(0, 10);
+  const week = new Date().toLocaleDateString("en-CA");
   saveTopics(
     week,
     topics.map((t) => ({ ...t, sources: JSON.stringify(t.sources), time_sensitive: t.time_sensitive ? 1 : 0 })),

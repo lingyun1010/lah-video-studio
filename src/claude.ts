@@ -13,7 +13,8 @@ export function brandDetails(): string {
   return fs.readFileSync(path.join(config.promptsDir, "brand.md"), "utf8").trim();
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+// Local (Sydney) date, YYYY-MM-DD: toISOString() would give the UTC date, which is the previous day before 11am.
+const today = () => new Date().toLocaleDateString("en-CA");
 
 // ---------- Weekly topics ----------
 

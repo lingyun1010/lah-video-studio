@@ -6,7 +6,7 @@ import { config } from "../config.ts";
 
 const topics = await suggestTopics(recentTopicTitles());
 saveTopics(
-  new Date().toISOString().slice(0, 10),
+  new Date().toLocaleDateString("en-CA"),
   topics.map((t) => ({ ...t, sources: JSON.stringify(t.sources), time_sensitive: t.time_sensitive ? 1 : 0 })),
 );
 for (const t of latestTopics()) console.log(`- ${t.title_zh} / ${t.title_en}`);
