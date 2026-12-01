@@ -109,7 +109,8 @@ export async function generateVideoOverview(input: GenerateInput, cb: GenerateCa
         page.getByText(rx("^create new$", "^新建笔记本$")),
       ]);
       await create.click();
-      await page.waitForURL(/\/notebook\//, { timeout: 30_000 });
+      // The URL is /notebook/creating first; wait for the real id.
+      await page.waitForURL(/\/notebook\/[0-9a-f]{8}-[0-9a-f-]{27}/, { timeout: 60_000 });
       cb.onNotebook?.(page.url());
     });
 
@@ -135,38 +136,51 @@ export async function generateVideoOverview(input: GenerateInput, cb: GenerateCa
     });
 
     await step("Open Video Overview options", async () => {
-      // The Video Overview tile in Studio has a "customise" (pencil) button next to it.
-      const customise = await firstVisible([
-        page.getByRole("button", { name: rx("customi[sz]e video overview", "自定义视频概览", "自定义.*视频") }),
-        page.locator('[aria-label*="Video Overview" i] [aria-label*="ustomi" i]'),
+      // Gemini Notebook "luminous" UI (2026-12): clicking the Studio tile opens "Customize Video
+      // Overview" (it does not start generating). The old pencil/customise button is hidden by CSS.
+      const tile = await firstVisible([
+        page.locator('[data-testid="create-artifact-tile"][aria-label="Video Overview"]'),
+        page.getByRole("button", { name: rx("^video overview$", "^视频概览$") }),
       ], 30_000);
-      await customise.click();
-      await page.getByRole("dialog").first().waitFor({ timeout: 15_000 });
+      await tile.click();
+      await page.getByRole("dialog").filter({ hasText: rx("customi[sz]e video overview", "自定义视频概览") }).first()
+        .waitFor({ timeout: 15_000 });
     });
 
-    await step("Set language, format and instructions", async () => {
-      const dialog = page.getByRole("dialog").first();
-      // Output language
-      const langName = input.language === "ZH" ? rx("中文.*简体", "简体中文", "chinese.*simplified", "^中文$") : rx("^english", "英语");
-      const langSelect = dialog.getByRole("combobox").or(dialog.getByRole("button", { name: rx("language", "语言") }));
-      if (await langSelect.first().isVisible().catch(() => false)) {
-        await langSelect.first().click();
-        const option = page.getByRole("option", { name: langName });
-        if (await option.first().isVisible({ timeout: 5_000 }).catch(() => false)) await option.first().click();
-        else await page.keyboard.press("Escape");
+    await step("Set format, language and focus", async () => {
+      const dialog = page.getByRole("dialog").filter({ hasText: rx("customi[sz]e video overview", "自定义视频概览") }).first();
+      // Format: "Short" is the vertical (9:16) video, "Explainer" the landscape (16:9) one.
+      const format = input.aspect === "9x16" ? rx("^short", "^短视频") : rx("^explainer", "^讲解");
+      const radio = dialog.getByRole("radio", { name: format }).or(dialog.locator("label").filter({ hasText: format }));
+      await radio.first().click();
+      // Language: a button showing the current language, opening a menu of menuitemradio items.
+      const langButton = dialog.locator("button").filter({ has: page.locator("mat-icon", { hasText: "keyboard_arrow_down" }) })
+        .filter({ hasNotText: rx("source", "来源") });
+      await langButton.first().click();
+      const names = input.language === "ZH" ? [/^中文（简体）$/, /^中文/] : [/^English \(Australia\)$/, /^English$/];
+      let picked = false;
+      for (const name of names) {
+        const item = page.getByRole("menuitemradio", { name });
+        if (await item.first().isVisible({ timeout: 3_000 }).catch(() => false)) {
+          await item.first().click();
+          picked = true;
+          break;
+        }
       }
-      // Aspect ratio, when the account offers it
-      const aspectName = input.aspect === "9x16" ? rx("9:16", "portrait", "vertical", "竖") : rx("16:9", "landscape", "横");
-      const aspectBtn = dialog.getByRole("radio", { name: aspectName }).or(dialog.getByRole("button", { name: aspectName }));
-      if (await aspectBtn.first().isVisible().catch(() => false)) await aspectBtn.first().click();
-      // Custom focus instructions
-      const box = dialog.getByRole("textbox").last();
-      await box.fill(input.instructions);
+      if (!picked) {
+        await page.keyboard.press("Escape");
+        throw new Error(`Language option not found for ${input.language}`);
+      }
+      // Focus: "Custom topic" + the free-text box.
+      await dialog.getByRole("button", { name: rx("^custom topic$", "自定义主题") }).first().click().catch(() => {});
+      await dialog.getByRole("textbox", { name: rx("what should the video focus on", "视频.*重点") })
+        .or(dialog.locator("textarea")).first().fill(input.instructions);
     });
 
     await step("Start generating", async () => {
-      const dialog = page.getByRole("dialog").first();
-      await dialog.getByRole("button", { name: rx("^generate$", "^生成$") }).click();
+      const dialog = page.getByRole("dialog").filter({ hasText: rx("customi[sz]e video overview", "自定义视频概览") }).first();
+      await dialog.getByRole("button", { name: rx("^generate now$", "^立即生成$") }).click();
+      await dialog.waitFor({ state: "hidden", timeout: 30_000 });
     });
 
     const deadline = Date.now() + config.notebooklmTimeoutMs;
