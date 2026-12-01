@@ -1,0 +1,35 @@
+[
+  {
+    "title": "居家支援计划费用详解：我到底需要付多少钱？",
+    "summary": "Under Support at Home, how are my contributions worked out for each type of service, and do the transitional 'no worse off' rules apply to me?",
+    "why": "Support at Home has now run for about a year. Contribution rates differ by service type: clinical care, independence support and everyday living are charged differently, and they depend on pension status and means testing. Contribution settings are also indexed, so older people and families keep asking why their statements change. The transitional 'no worse off' rules for people already approved or waitlisted by 12 September 2024 cause extra confusion, so a plain explanation reduces bill shock and builds trust.",
+    "title_en": "Support at Home Fees Explained: What Will I Actually Pay?",
+    "sources": [
+      "Australian Government Department of Health, Disability and Ageing – Support at Home program and participant contributions pages (health.gov.au/our-work/support-at-home)",
+      "My Aged Care – Support at Home costs and fee estimator (myagedcare.gov.au)"
+    ],
+    "time_sensitive": true
+  },
+  {
+    "title": "如何获得辅助器具和居家改造资助：AT-HM计划分步指南",
+    "summary": "How do I get assistive technology or home modifications funded through the AT-HM scheme, and what assessment or prescription do I need first?",
+    "why": "Grab rails, shower chairs, mobility aids and small home changes are often what lets someone stay safely at home. Many clients don't know that the Assistive Technology and Home Modifications (AT-HM) scheme has separate funding from their quarterly Support at Home budget, with its own funding tiers and assessment and prescription requirements. Explaining how to access it helps prevent falls and avoids people paying out of pocket when they don't need to.",
+    "title_en": "Getting Equipment and Home Modifications Funded: The AT-HM Scheme Step by Step",
+    "sources": [
+      "Australian Government Department of Health, Disability and Ageing – Assistive Technology and Home Modifications (AT-HM) scheme page (health.gov.au)",
+      "My Aged Care – Equipment and home modifications information (myagedcare.gov.au)"
+    ],
+    "time_sensitive": true
+  },
+  {
+    "title": "年满65岁：继续使用NDIS还是转入长者护理？",
+    "summary": "If I'm an NDIS participant turning 65 (or older and newly needing support), can I keep my NDIS plan, and when and how would I move to Support at Home or other aged care services instead?",
+    "why": "NDIS participants getting close to 65, and their families, often worry that they will lose support or be forced into aged care. Eligibility rules differ depending on when a person joined the NDIS and when their disability began, and ongoing NDIS reforms add more uncertainty. A clear guide to the choices helps people make informed decisions and avoid gaps in their supports.",
+    "title_en": "Turning 65: Should I Stay on the NDIS or Move to Aged Care?",
+    "sources": [
+      "National Disability Insurance Scheme – information for participants aged 65 and over, and eligibility (ndis.gov.au)",
+      "My Aged Care – Eligibility and how to apply for an assessment (myagedcare.gov.au)"
+    ],
+    "time_sensitive": true
+  }
+]
