@@ -52,11 +52,21 @@ def main() -> None:
     if "--dry-run" in sys.argv:
         print(build(kind, url, "sender@example.com", "to@example.com"))
         return
-    sender, password, to = (os.environ.get(k, "") for k in ("MAIL_USER", "MAIL_APP_PASSWORD", "MAIL_TO"))
+    sender, password, to = (os.environ.get(k, "").strip() for k in ("MAIL_USER", "MAIL_APP_PASSWORD", "MAIL_TO"))
+    # Google shows app passwords as "abcd efgh ijkl mnop"; the spaces are not part of it.
+    password = "".join(password.split())
     if not (sender and password and to):
         sys.exit("MAIL_USER, MAIL_APP_PASSWORD and MAIL_TO must be set (GitHub secrets).")
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as smtp:
-        smtp.login(sender, password)
+    # Shape checks only, never the values (the repo and its logs are public).
+    print(f"MAIL_USER looks like an email: {'@' in sender and ' ' not in sender}; "
+          f"MAIL_TO looks like an email: {'@' in to and ' ' not in to}; "
+          f"app password: {len(password)} chars (expected 16), ascii letters only: {password.isascii() and password.isalpha()}")
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
+        smtp.starttls()
+        try:
+            smtp.login(sender, password)
+        except smtplib.SMTPAuthenticationError as e:
+            sys.exit(f"Gmail refused the login ({e.smtp_code}): {e.smtp_error.decode(errors='replace')}")
         smtp.send_message(build(kind, url, sender, to))
     print(f"sent {kind} email")
 
