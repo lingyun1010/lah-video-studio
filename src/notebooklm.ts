@@ -142,9 +142,18 @@ export async function generateVideoOverview(input: GenerateInput, cb: GenerateCa
         page.locator('[data-testid="create-artifact-tile"][aria-label="Video Overview"]'),
         page.getByRole("button", { name: rx("^video overview$", "^视频概览$") }),
       ], 30_000);
-      await tile.click();
-      await page.getByRole("dialog").filter({ hasText: rx("customi[sz]e video overview", "自定义视频概览") }).first()
-        .waitFor({ timeout: 15_000 });
+      // Right after the upload the tile can ignore clicks (source still processing, page still
+      // hydrating), so click, wait for the dialog, and retry until it opens.
+      const customise = page.getByRole("dialog").filter({ hasText: rx("customi[sz]e video overview", "自定义视频概览") }).first();
+      await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+      const deadline = Date.now() + 120_000;
+      for (;;) {
+        await autoConfirm(page, cb.onProgress);
+        await tile.click().catch(() => {});
+        if (await customise.waitFor({ timeout: 10_000 }).then(() => true, () => false)) break;
+        if (Date.now() > deadline) throw new Error("Customize Video Overview dialog did not open");
+        await page.waitForTimeout(5_000);
+      }
     });
 
     await step("Set format, language and focus", async () => {
