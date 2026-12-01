@@ -11,7 +11,7 @@
    - 生成完成后自动下载。
    页面上会显示进度和 NotebookLM 的实时截图。
 4. **剪辑**：ffmpeg 自动识别并裁掉 NotebookLM 结尾的品牌卡，在右下角加 `watermark_badge.png`，再接上对应语言和比例的 outro。
-5. **交付**：页面上可以在线播放和下载 MP4。如果设置了 `DRIVE_SYNC_DIR`，成片还会复制到 Google Drive 文件夹。Claude 同时按 Prompt C 写好 YouTube、Facebook、小红书、视频号的标题、文案和 tags。
+5. **交付**：页面上可以在线播放和下载 MP4。成片和中英文案会自动上传到 Google Drive（见第 6 步）。Claude 同时按 Prompt C 写好 YouTube、Facebook、小红书、视频号的标题、文案和 tags。
 6. **共享和保留 30 天**：成片和文案（`文案-中文.txt`、`Copy-English.txt`）放进 `data/share/<日期_主题>/`，再用 rclone 上传到 Google Drive 的 `LAH Video Studio/<日期_主题>/`，把这个 Drive 文件夹共享给 Love At Home 即可。一次性设置：`brew install rclone`，然后 `rclone config create lahdrive drive scope=drive.file`（浏览器里授权）。视频 30 天后自动删除（本地和 Drive），文案保留。补交付或重写文案：`npm run deliver -- <job-id>`。
 
 不会自动发布到任何平台。发布前请完整看一遍视频（SOP 审核 3、4）。
@@ -29,7 +29,7 @@ npm start                 # 打开 http://localhost:4310
 可选：
 
 - **每周一 08:00 自动生成选题**：`./scripts/install-weekly.sh`（会安装一个 launchd 任务，卸载命令写在脚本开头）。
-- **自动传 Google Drive**：安装 [Google Drive for desktop](https://www.google.com/drive/download/)，在 `.env` 里把 `DRIVE_SYNC_DIR` 设为里面的某个文件夹，例如 `~/Library/CloudStorage/GoogleDrive-<你的账号>/My Drive/LAH videos`。
+- **自动传 Google Drive**：`brew install rclone`，再运行 `rclone config create lahdrive drive scope=drive.file` 并在浏览器里授权。上传目标可以用 `.env` 里的 `RCLONE_REMOTE` 修改（默认 `lahdrive:LAH Video Studio`）。不要用 Google Drive for desktop 的文件夹，studio 写不进去。
 - **品牌信息**：在 `prompts/brand.md` 里填已核实的电话、邮箱和网址。Claude 写资料和文案时只会用这里的信息。
 
 ## 素材
