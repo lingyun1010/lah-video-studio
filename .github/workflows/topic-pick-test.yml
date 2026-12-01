@@ -1,0 +1,77 @@
+# Test of the weekly topic-pick notification (no video is made):
+# publish a topic page on GitHub Pages -> email the link ->
+# wait N minutes -> if no topic was picked, send a reminder email.
+# Buttons are not wired yet, so the reminder always goes out in this test.
+# Needs repo secrets MAIL_USER, MAIL_APP_PASSWORD, MAIL_TO (see scripts/topic-pick/send_mail.py).
+name: Topic pick test
+
+on:
+  workflow_dispatch:
+    inputs:
+      remind_after_minutes:
+        description: Minutes to wait before the reminder
+        default: "5"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.round.outputs.url }}
+    outputs:
+      url: ${{ steps.round.outputs.url }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: round
+        run: |
+          round="test-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"
+          python3 scripts/topic-pick/build_page.py "$round" scripts/topic-pick/test-topics.json site
+          echo "url=https://lingyun1010.github.io/lah-video-studio/pick/$round/" >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+
+  notify:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Email the topic page
+        env:
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: python3 scripts/topic-pick/send_mail.py topics "${{ needs.publish.outputs.url }}"
+
+  remind:
+    needs: [publish, notify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Wait
+        env:
+          MINUTES: ${{ inputs.remind_after_minutes }}
+        run: sleep $(( MINUTES * 60 ))
+      - name: Remind if no topic was picked
+        env:
+          URL: ${{ needs.publish.outputs.url }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          # Picking will publish choice.json next to the page (not built yet).
+          if curl -sf -o /dev/null "${URL}choice.json"; then
+            echo "Topic already picked, no reminder."
+          else
+            python3 scripts/topic-pick/send_mail.py reminder "$URL"
+          fi
