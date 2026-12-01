@@ -5,6 +5,7 @@ import { composeVideo } from "./compose.ts";
 import { config, languageName } from "./config.ts";
 import { createJob, getJob, log, updateJob, type Job } from "./db.ts";
 import { deliver } from "./deliver.ts";
+import { driveConfigured, uploadFolder } from "./drive-upload.ts";
 import { generateVideoOverview } from "./notebooklm.ts";
 import { purgeExpiredVideos } from "./retention.ts";
 
@@ -28,7 +29,7 @@ export function startJob(input: Parameters<typeof createJob>[0]): Job {
   fs.mkdirSync(jobDir(job.id), { recursive: true });
   void (async () => {
     try {
-      const purged = purgeExpiredVideos(config.retentionDays);
+      const purged = await purgeExpiredVideos(config.retentionDays);
       if (purged) log(job.id, `Cleaned up ${purged} expired video(s)`);
       progress(job.id)("Claude is researching official sources and writing the source document");
       const doc = await writeSourceDoc(
@@ -106,12 +107,22 @@ async function runVideo(id: string) {
     const publishing = await writePublishing({ topic: job.topic, language: job.language, sourceDoc: job.source_doc! });
     updateJob(id, { publishing: JSON.stringify(publishing) });
 
-    if (config.driveSyncDir) {
-      const folder = deliver(getJob(id)!, publishing, config.driveSyncDir);
-      updateJob(id, { drive_path: folder });
-      report(`Video and copy saved to the share folder: ${folder}`);
+    const folder = deliver(getJob(id)!, publishing, config.shareDir);
+    updateJob(id, { drive_path: folder });
+    report(`Video and copy saved: ${folder}`);
+    let step = "Done: review the video before publishing";
+    if (await driveConfigured()) {
+      try {
+        report(`Uploading to Google Drive: ${await uploadFolder(folder)}`);
+      } catch (err) {
+        // The video is fine locally; upload again later with: npm run deliver -- <job-id>
+        log(id, `Google Drive upload failed: ${err instanceof Error ? err.message : err}`);
+        step = "Done, but the Google Drive upload failed: run npm run deliver -- " + id;
+      }
+    } else {
+      log(id, "Google Drive not set up (rclone remote missing): video kept locally only");
     }
-    updateJob(id, { status: "done", step: "Done: review the video before publishing" });
+    updateJob(id, { status: "done", step });
     log(id, "Done");
   } catch (err) {
     fail(id, err);

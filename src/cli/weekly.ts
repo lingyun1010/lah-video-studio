@@ -10,5 +10,5 @@ saveTopics(
   topics.map((t) => ({ ...t, sources: JSON.stringify(t.sources), time_sensitive: t.time_sensitive ? 1 : 0 })),
 );
 for (const t of latestTopics()) console.log(`- ${t.title_zh} / ${t.title_en}`);
-const purged = purgeExpiredVideos(config.retentionDays);
+const purged = await purgeExpiredVideos(config.retentionDays);
 if (purged) console.log(`Deleted ${purged} expired video(s)`);
