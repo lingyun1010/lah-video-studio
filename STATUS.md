@@ -2,6 +2,8 @@
 
 ## Now (2026-12-01)
 
+- `feat/claude-cli` fast-forwarded into `main` (2026-12-01, 17 commits; tests 24/24 and typecheck green). Work on `main` from now on; repo is still local only (no remote).
+
 - Afternoon: delivery + 30-day retention + bilingual copy built (`src/deliver.ts`, `src/drive-upload.ts`, `npm run deliver -- <job-id>`, UI 中文/English toggle; decisions 7 and 10). rclone installed (Homebrew), remote `lahdrive` authorised by Lingyun (scope drive.file). Job `2026-12-01-m25kax` uploaded to Drive `LAH Video Studio/2026-12-01_NDIS-参与者满65岁-必须转到老年护理吗_ZH_9x16/` (mp4 + 文案-中文.txt + Copy-English.txt); remote video delete tested on a throwaway folder. To do: Lingyun shares the Drive folder with Love At Home.
 - Re-test 2026-12-01 12:53: rclone `lahdrive` (shared client_id) list + upload + delete OK. Drive for desktop folder (`~/Library/CloudStorage/GoogleDrive-…/My Drive`) now also accepts writes from Claude-started processes (earlier refused); studio still uses rclone.
 - 2026-12-01 13:05: Google Auth Platform Branding filled (home https://www.loveathome.com.au/, privacy https://www.loveathome.com.au/privacy/, authorised domain loveathome.com.au) and app published: status In production (no verification asked; no logo, drive.file only). rclone switched to the own client (Lingyun ran config update + reconnect, 2026-12-01): no shared-client NOTICE any more; list + upload + delete tested OK. The new client still sees the existing `LAH Video Studio` folder and job m25kax files, so no re-upload was needed.
