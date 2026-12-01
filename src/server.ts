@@ -51,7 +51,7 @@ const server = http.createServer(async (req, res) => {
       return sendFile(res, path.join(config.publicDir, "index.html"), "text/html; charset=utf-8");
     }
     if (req.method === "GET" && url.pathname === "/api/state") {
-      return json(res, 200, { topics: latestTopics(), jobs: listJobs(), retentionDays: config.retentionDays });
+      return json(res, 200, { topics: latestTopics(), jobs: listJobs(), retentionDays: config.retentionDays, siteUrl: config.siteUrl });
     }
     if (req.method === "POST" && url.pathname === "/api/topics/refresh") {
       return json(res, 200, { topics: await refreshTopics() });

@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import { db, log, type Job } from "./db.ts";
 import { removeDeliveredVideos } from "./deliver.ts";
+import { videoExpiresAt } from "./delivery-page.ts";
 import { deleteRemoteVideos, driveConfigured } from "./drive-upload.ts";
 
 /** Jobs whose videos are past the retention window and still on disk. */
 export function expiredJobs(jobs: Job[], now: Date, retentionDays: number): Job[] {
-  const cutoff = now.getTime() - retentionDays * 24 * 60 * 60 * 1000;
   return jobs.filter(
-    (j) => !j.video_deleted_at && (j.final_video || j.raw_video) && new Date(j.updated_at).getTime() < cutoff,
+    (j) => !j.video_deleted_at && (j.final_video || j.raw_video) && videoExpiresAt(j, retentionDays) < now,
   );
 }
 

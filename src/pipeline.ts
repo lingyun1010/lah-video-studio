@@ -5,6 +5,7 @@ import { composeVideo } from "./compose.ts";
 import { config, languageName } from "./config.ts";
 import { createJob, getJob, log, updateJob, type Job } from "./db.ts";
 import { deliver } from "./deliver.ts";
+import { publishDelivery } from "./delivery-page.ts";
 import { driveConfigured, uploadFolder } from "./drive-upload.ts";
 import { generateVideoOverview } from "./notebooklm.ts";
 import { purgeExpiredVideos } from "./retention.ts";
@@ -123,6 +124,12 @@ async function runVideo(id: string) {
       log(id, "Google Drive not set up (rclone remote missing): video kept locally only");
     }
     updateJob(id, { status: "done", step });
+    // Last: the page's deletion date is based on updated_at, so no updateJob after this.
+    try {
+      log(id, `Delivery page: ${await publishDelivery(getJob(id)!, publishing)}`);
+    } catch (err) {
+      log(id, `Delivery page failed (run npm run deliver -- ${id}): ${err instanceof Error ? err.message : err}`);
+    }
     log(id, "Done");
   } catch (err) {
     fail(id, err);

@@ -9,7 +9,8 @@
     "weekly": "tsx --env-file-if-exists=.env src/cli/weekly.ts",
     "compose": "tsx --env-file-if-exists=.env src/cli/compose.ts",
     "typecheck": "tsc --noEmit",
-    "deliver": "tsx --env-file-if-exists=.env src/cli/deliver.ts"
+    "deliver": "tsx --env-file-if-exists=.env src/cli/deliver.ts",
+    "page": "tsx --env-file-if-exists=.env src/cli/page.ts"
   },
   "type": "module",
   "dependencies": {

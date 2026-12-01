@@ -42,3 +42,16 @@ export async function deleteRemoteVideos(localFolder: string): Promise<void> {
   const target = remoteFolder(config.rcloneRemote, localFolder);
   await run(rcloneBin(), ["delete", target, "--include", "*.{mp4,mov}"], { timeout: 5 * 60 * 1000 });
 }
+
+/** Google Drive file id of the video in a delivery folder (for the player and download link), or null. */
+export async function remoteVideoId(localFolder: string): Promise<string | null> {
+  const target = remoteFolder(config.rcloneRemote, localFolder);
+  const { stdout } = await run(rcloneBin(), ["lsjson", target, "--files-only", "--include", "*.{mp4,mov}"], { timeout: 60 * 1000 });
+  return parseVideoId(stdout);
+}
+
+/** First file id in `rclone lsjson` output. */
+export function parseVideoId(lsjson: string): string | null {
+  const files = JSON.parse(lsjson || "[]") as { ID?: string; IsDir?: boolean }[];
+  return files.find((f) => !f.IsDir && f.ID)?.ID ?? null;
+}

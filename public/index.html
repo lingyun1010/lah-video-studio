@@ -91,7 +91,7 @@ const statusText = {
   composing: "加水印和 outro", writing_copy: "写文案中", done: "完成", failed: "失败",
 };
 let activeId = null;
-let state = { topics: [], jobs: [], retentionDays: 30 };
+let state = { topics: [], jobs: [], retentionDays: 30, siteUrl: "" };
 let docDirty = false;
 let copyLang = "zh"; // publishing copy shown in 中文 or English
 let lastDetailHtml = "";
@@ -174,6 +174,7 @@ async function renderDetail() {
     const expires = new Date(new Date(j.updated_at).getTime() + state.retentionDays * 864e5);
     html += `<section><h2>成片</h2><video controls src="/api/jobs/${j.id}/video"></video>
       <div class="actions"><a href="/api/jobs/${j.id}/video?download=1"><button class="primary">下载 MP4</button></a>
+      ${j.status === "done" && state.siteUrl ? `<a href="${esc(state.siteUrl)}/${j.id}/" target="_blank" rel="noreferrer"><button>交付页面（给 Love At Home）</button></a>` : ""}
       <small class="empty">视频保留到 ${localDate(expires)}（本地和共享文件夹，之后自动删除，文案保留）${j.drive_path ? ` · 共享文件夹：${esc(j.drive_path)}` : ""}</small></div>
       <div class="notice">发布前请完整看一遍：事实、数字、字幕和联系方式（SOP 审核 3）。</div></section>`;
   } else if (j.video_deleted_at) {

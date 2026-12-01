@@ -13,6 +13,7 @@
 4. **剪辑**：ffmpeg 自动识别并裁掉 NotebookLM 结尾的品牌卡，在右下角加 `watermark_badge.png`，再接上对应语言和比例的 outro。
 5. **交付**：页面上可以在线播放和下载 MP4。成片和中英文案会自动上传到 Google Drive（见第 6 步）。Claude 同时按 Prompt C 写好 YouTube、Facebook、小红书、视频号的标题、文案和 tags。
 6. **共享和保留 30 天**：成片和文案（`文案-中文.txt`、`Copy-English.txt`）放进 `data/share/<日期_主题>/`，再用 rclone 上传到 Google Drive 的 `LAH Video Studio/<日期_主题>/`，把这个 Drive 文件夹共享给 Love At Home 即可。一次性设置：`brew install rclone`，然后 `rclone config create lahdrive drive scope=drive.file`（浏览器里授权）。视频 30 天后自动删除（本地和 Drive），文案保留。补交付或重写文案：`npm run deliver -- <job-id>`。
+7. **交付页面**：每个视频生成一个网页 `https://lingyun1010.github.io/lah-video-studio/<job-id>/`（列表：`/lah-video-studio/`），发给 Love At Home 即可。页面上可以在线播放和下载视频（存在 Google Drive，需要用已获共享的 Google 账号登录），显示视频还有多久被删除，并按平台（YouTube、Facebook、小红书、视频号）列出标题、文案、行动呼吁、tags 和封面文字，每段一键复制，中文 / English 可切换。页面由 studio 写到 `site/`，自动 commit 并 push，GitHub Actions 部署到 GitHub Pages（几分钟后生效）。**文案是公开的**（网页不进搜索引擎，但有链接的人都能看）；视频不公开。只重做页面：`npm run page -- <job-id>`；只写文件不 push：`PUBLISH_SITE=0`。
 
 不会自动发布到任何平台。发布前请完整看一遍视频（SOP 审核 3、4）。
 

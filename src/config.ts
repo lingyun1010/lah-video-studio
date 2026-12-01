@@ -18,6 +18,11 @@ export const config = {
   shareDir: process.env.SHARE_DIR || path.join(dataDir, "share"),
   /** ...and are uploaded with rclone to this Google Drive folder ("remote:path"); share it with Love At Home. */
   rcloneRemote: process.env.RCLONE_REMOTE ?? "lahdrive:LAH Video Studio",
+  /** Static delivery pages (GitHub Pages, decision 11) and where they are served. */
+  siteDir: path.join(root, "site"),
+  siteUrl: (process.env.SITE_URL || "https://lingyun1010.github.io/lah-video-studio").replace(/\/+$/, ""),
+  /** Commit and push site/ after each delivery (PUBLISH_SITE=0 to only write the files). */
+  publishSite: process.env.PUBLISH_SITE !== "0",
   port: Number(process.env.PORT || 4310),
   /** Videos (local and in the share folder) are deleted after this many days; the copy text stays. */
   retentionDays: Number(process.env.RETENTION_DAYS || 30),
