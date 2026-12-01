@@ -9,7 +9,9 @@ import path from "node:path";
 import { chromium, type BrowserContext, type Locator, type Page } from "playwright";
 import { config, type Aspect, type Language } from "./config.ts";
 
-const HOME = "https://notebooklm.google.com/";
+// NotebookLM was renamed Gemini Notebook: notebooklm.google.com now redirects to notebook.google.com.
+const HOME = "https://notebook.google.com/";
+const APP_HOST = /^https:\/\/(notebook|notebooklm)\.google\.com\//;
 
 export async function openBrowser(headless = false): Promise<BrowserContext> {
   fs.mkdirSync(config.chromeProfileDir, { recursive: true });
@@ -25,7 +27,7 @@ export async function openBrowser(headless = false): Promise<BrowserContext> {
 export async function isSignedIn(page: Page): Promise<boolean> {
   await page.goto(HOME, { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
-  return page.url().startsWith(HOME) && !/accounts\.google\.com/.test(page.url());
+  return APP_HOST.test(page.url()) && !/accounts\.google\.com/.test(page.url());
 }
 
 /** First visible element among several candidate locators. */
