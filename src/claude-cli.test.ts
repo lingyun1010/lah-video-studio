@@ -35,6 +35,11 @@ describe("childEnv", () => {
     const env = childEnv({ PATH: "/bin", ANTHROPIC_API_KEY: "x", ANTHROPIC_BASE_URL: "y", CLAUDECODE: "1", CLAUDE_CODE_X: "1" });
     expect(env).toEqual({ PATH: "/bin" });
   });
+
+  it("keeps the subscription OAuth token used in GitHub Actions", () => {
+    const env = childEnv({ PATH: "/bin", CLAUDE_CODE_OAUTH_TOKEN: "t", CLAUDECODE: "1" });
+    expect(env).toEqual({ PATH: "/bin", CLAUDE_CODE_OAUTH_TOKEN: "t" });
+  });
 });
 
 describe("progressFrom", () => {

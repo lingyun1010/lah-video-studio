@@ -57,10 +57,13 @@ export function buildArgs(opts: Pick<ClaudeRunOptions, "model" | "effort" | "too
 /**
  * Environment for the child process. Drops ANTHROPIC_* (an API key or base URL would override the
  * subscription login) and CLAUDE* (set when the studio itself is started from a Claude Code session,
- * which would make the child think it is a nested session).
+ * which would make the child think it is a nested session). Keeps CLAUDE_CODE_OAUTH_TOKEN: the
+ * long-lived subscription token from `claude setup-token`, used in GitHub Actions (no API key).
  */
 export function childEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(env).filter(([k]) => !/^(ANTHROPIC_|CLAUDE)/.test(k)));
+  return Object.fromEntries(
+    Object.entries(env).filter(([k]) => k === "CLAUDE_CODE_OAUTH_TOKEN" || !/^(ANTHROPIC_|CLAUDE)/.test(k)),
+  );
 }
 
 const ResultLine = z.object({

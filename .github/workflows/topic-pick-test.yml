@@ -12,6 +12,11 @@ on:
       remind_after_minutes:
         description: Minutes to wait before the reminder
         default: "5"
+      topics:
+        description: "claude = real topics via Claude Code (secret CLAUDE_CODE_OAUTH_TOKEN); test = fixed test topics"
+        type: choice
+        options: [claude, test]
+        default: claude
 
 permissions:
   contents: write
@@ -26,13 +31,31 @@ jobs:
       url: ${{ steps.round.outputs.url }}
     steps:
       - uses: actions/checkout@v5
+      - if: inputs.topics != 'test'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Generate topics with Claude Code
+        if: inputs.topics != 'test'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          npm ci
+          npm install -g @anthropic-ai/claude-code
+          npm run topics-json -- "$RUNNER_TEMP/topics.json"
       - id: round
         env:
           PICK_API: ${{ vars.PICK_API }}
+          MODE: ${{ inputs.topics }}
         run: |
           test -n "$PICK_API" || { echo "Repo variable PICK_API (Worker URL) is not set"; exit 1; }
-          round="test-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"
-          python3 scripts/topic-pick/build_page.py "$round" scripts/topic-pick/test-topics.json site "$PICK_API"
+          if [ "$MODE" = test ]; then
+            round="test-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"; topics=scripts/topic-pick/test-topics.json
+          else
+            round="$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"; topics="$RUNNER_TEMP/topics.json"
+          fi
+          python3 scripts/topic-pick/build_page.py "$round" "$topics" site "$PICK_API"
           git config user.name "github-actions[bot]"
           git config user.email "41898900+github-actions[bot]@users.noreply.github.com"
           git add "site/pick/$round"
