@@ -2,7 +2,9 @@
 
 ## Now (2026-12-01)
 
-- `feat/claude-cli` fast-forwarded into `main` (2026-12-01, 17 commits; tests 24/24 and typecheck green). Work on `main` from now on; repo is still local only (no remote).
+- `feat/claude-cli` fast-forwarded into `main` and deleted (2026-12-01, 17 commits; tests 24/24 and typecheck green). Work on `main`.
+- GitHub repo created 2026-12-01: https://github.com/lingyun1010/lah-video-studio (**public**, Lingyun's choice, so a delivery page can be published on GitHub Pages). Before the first push all commit emails were rewritten to the GitHub noreply address (`33519183+lingyun1010@users.noreply.github.com`, also set as this repo's `user.email`).
+- Next: per-video delivery page (in design, see `.claude/handoff.md`), modeled on https://lingyun1010.github.io/LoveAtHome/daily/.
 
 - Afternoon: delivery + 30-day retention + bilingual copy built (`src/deliver.ts`, `src/drive-upload.ts`, `npm run deliver -- <job-id>`, UI 中文/English toggle; decisions 7 and 10). rclone installed (Homebrew), remote `lahdrive` authorised by Lingyun (scope drive.file). Job `2026-12-01-m25kax` uploaded to Drive `LAH Video Studio/2026-12-01_NDIS-参与者满65岁-必须转到老年护理吗_ZH_9x16/` (mp4 + 文案-中文.txt + Copy-English.txt); remote video delete tested on a throwaway folder. To do: Lingyun shares the Drive folder with Love At Home.
 - Re-test 2026-12-01 12:53: rclone `lahdrive` (shared client_id) list + upload + delete OK. Drive for desktop folder (`~/Library/CloudStorage/GoogleDrive-…/My Drive`) now also accepts writes from Claude-started processes (earlier refused); studio still uses rclone.
