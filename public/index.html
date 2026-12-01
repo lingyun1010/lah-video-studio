@@ -91,8 +91,9 @@ const statusText = {
   composing: "加水印和 outro", writing_copy: "写文案中", done: "完成", failed: "失败",
 };
 let activeId = null;
-let state = { topics: [], jobs: [], retentionDays: 7 };
+let state = { topics: [], jobs: [], retentionDays: 30 };
 let docDirty = false;
+let copyLang = "zh"; // publishing copy shown in 中文 or English
 let lastDetailHtml = "";
 let lastJobsHtml = "";
 let lastTopicsHtml = "";
@@ -134,9 +135,15 @@ function copyButton(text, label = "复制") {
   return `<button data-copy="${esc(text)}">${label}</button>`;
 }
 
-function renderPublishing(p) {
-  const names = { youtube: "YouTube", facebook: "Facebook", xiaohongshu: "小红书", wechat_channels: "视频号" };
-  return `<div class="copy-grid">${Object.entries(names).map(([k, name]) => {
+function renderPublishing(pub) {
+  // New jobs have { zh, en }; older jobs have one language only.
+  const bilingual = pub.zh && pub.en;
+  const p = bilingual ? pub[copyLang] : pub;
+  const names = { youtube: "YouTube", facebook: "Facebook", xiaohongshu: copyLang === "en" && bilingual ? "Xiaohongshu" : "小红书", wechat_channels: copyLang === "en" && bilingual ? "WeChat Channels" : "视频号" };
+  const toggle = bilingual
+    ? `<div class="actions lang-toggle"><button data-copylang="zh" class="${copyLang === "zh" ? "primary" : ""}">中文</button><button data-copylang="en" class="${copyLang === "en" ? "primary" : ""}">English</button></div>`
+    : "";
+  return `${toggle}<div class="copy-grid">${Object.entries(names).map(([k, name]) => {
     const c = p[k]; if (!c) return "";
     const tags = c.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ");
     const all = `${c.title}\n\n${c.caption}\n\n${c.cta}\n\n${tags}`;
@@ -167,10 +174,10 @@ async function renderDetail() {
     const expires = new Date(new Date(j.updated_at).getTime() + state.retentionDays * 864e5);
     html += `<section><h2>成片</h2><video controls src="/api/jobs/${j.id}/video"></video>
       <div class="actions"><a href="/api/jobs/${j.id}/video?download=1"><button class="primary">下载 MP4</button></a>
-      <small class="empty">本地保留到 ${localDate(expires)}${j.drive_path ? ` · 已放入 Google Drive：${esc(j.drive_path)}` : ""}</small></div>
+      <small class="empty">视频保留到 ${localDate(expires)}（本地和共享文件夹，之后自动删除，文案保留）${j.drive_path ? ` · 共享文件夹：${esc(j.drive_path)}` : ""}</small></div>
       <div class="notice">发布前请完整看一遍：事实、数字、字幕和联系方式（SOP 审核 3）。</div></section>`;
   } else if (j.video_deleted_at) {
-    html += `<section><p class="empty">本地视频已过期删除（${localDate(j.video_deleted_at)}）${j.drive_path ? "，Google Drive 里还有一份" : ""}。</p></section>`;
+    html += `<section><p class="empty">视频已过期删除（${localDate(j.video_deleted_at)}，本地和共享文件夹）。文案还在下面${j.drive_path ? "和共享文件夹里" : ""}。</p></section>`;
   }
   if (j.publishing) html += `<section><h2>发布文案和 tags</h2>${renderPublishing(JSON.parse(j.publishing))}</section>`;
 
@@ -220,6 +227,7 @@ document.addEventListener("click", async (e) => {
       docDirty = false; await refresh();
     }
     if (t.dataset.retry) { t.disabled = true; const j = await api(`/api/jobs/${t.dataset.retry}/retry`, { method: "POST" }); activeId = j.id; await refresh(); }
+    if (t.dataset.copylang) { copyLang = t.dataset.copylang; lastDetailHtml = ""; await renderDetail(); }
     if (t.dataset.copy !== undefined) {
       await navigator.clipboard.writeText(t.dataset.copy);
       const old = t.textContent; t.textContent = "已复制 ✓"; setTimeout(() => (t.textContent = old), 1800);

@@ -8,7 +8,8 @@
     "login": "tsx --env-file-if-exists=.env src/cli/login.ts",
     "weekly": "tsx --env-file-if-exists=.env src/cli/weekly.ts",
     "compose": "tsx --env-file-if-exists=.env src/cli/compose.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deliver": "tsx --env-file-if-exists=.env src/cli/deliver.ts"
   },
   "type": "module",
   "dependencies": {

@@ -79,12 +79,15 @@ const PlatformCopy = z.object({
   hashtags: z.array(z.string()),
   cover_text: z.string(),
 });
-const PublishingSchema = z.object({
+const Platforms = z.object({
   youtube: PlatformCopy,
   facebook: PlatformCopy,
   xiaohongshu: PlatformCopy,
   wechat_channels: PlatformCopy,
 });
+export type PlatformSet = z.infer<typeof Platforms>;
+/** The same package in both languages, so the copy can be switched between 中文 and English. */
+const PublishingSchema = z.object({ zh: Platforms, en: Platforms });
 export type Publishing = z.infer<typeof PublishingSchema>;
 
 export async function writePublishing(input: {

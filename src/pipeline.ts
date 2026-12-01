@@ -4,6 +4,7 @@ import { loadPrompt, writePublishing, writeSourceDoc } from "./claude.ts";
 import { composeVideo } from "./compose.ts";
 import { config, languageName } from "./config.ts";
 import { createJob, getJob, log, updateJob, type Job } from "./db.ts";
+import { deliver } from "./deliver.ts";
 import { generateVideoOverview } from "./notebooklm.ts";
 import { purgeExpiredVideos } from "./retention.ts";
 
@@ -100,17 +101,17 @@ async function runVideo(id: string) {
       updateJob(id, { final_video: finalPath });
     }
 
-    if (config.driveSyncDir && !job.drive_path) {
-      const target = path.join(config.driveSyncDir, path.basename(finalPath));
-      fs.copyFileSync(finalPath, target);
-      updateJob(id, { drive_path: target });
-      report("Copied to the Google Drive folder");
-    }
-
     updateJob(id, { status: "writing_copy" });
-    report("Claude is writing titles, captions and hashtags");
+    report("Claude is writing titles, captions and hashtags (中文 + English)");
     const publishing = await writePublishing({ topic: job.topic, language: job.language, sourceDoc: job.source_doc! });
-    updateJob(id, { publishing: JSON.stringify(publishing), status: "done", step: "Done: review the video before publishing" });
+    updateJob(id, { publishing: JSON.stringify(publishing) });
+
+    if (config.driveSyncDir) {
+      const folder = deliver(getJob(id)!, publishing, config.driveSyncDir);
+      updateJob(id, { drive_path: folder });
+      report(`Video and copy saved to the share folder: ${folder}`);
+    }
+    updateJob(id, { status: "done", step: "Done: review the video before publishing" });
     log(id, "Done");
   } catch (err) {
     fail(id, err);

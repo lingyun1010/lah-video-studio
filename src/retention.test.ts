@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./db.ts", () => ({ db: {}, log: () => {} }));
+vi.mock("./deliver.ts", () => ({ removeDeliveredVideos: () => 0 }));
 const { expiredJobs } = await import("./retention.ts");
 
 const job = (id: string, updated: string, extra: Record<string, unknown> = {}) =>

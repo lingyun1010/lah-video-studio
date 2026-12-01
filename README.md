@@ -12,7 +12,7 @@
    页面上会显示进度和 NotebookLM 的实时截图。
 4. **剪辑**：ffmpeg 自动识别并裁掉 NotebookLM 结尾的品牌卡，在右下角加 `watermark_badge.png`，再接上对应语言和比例的 outro。
 5. **交付**：页面上可以在线播放和下载 MP4。如果设置了 `DRIVE_SYNC_DIR`，成片还会复制到 Google Drive 文件夹。Claude 同时按 Prompt C 写好 YouTube、Facebook、小红书、视频号的标题、文案和 tags。
-6. **保留 7 天**：每次开始新任务、以及每周一的定时任务，都会删除超过 7 天的本地视频。Google Drive 里的副本不会删。
+6. **共享和保留 30 天**：成片和文案（`文案-中文.txt`、`Copy-English.txt`）放进 Google Drive 的 `My Drive/LAH Video Studio/<日期_主题>/`，把这个文件夹共享给 Love At Home 即可。视频 30 天后自动删除（本地和 Drive），文案保留。补交付或重写文案：`npm run deliver -- <job-id>`。
 
 不会自动发布到任何平台。发布前请完整看一遍视频（SOP 审核 3、4）。
 
