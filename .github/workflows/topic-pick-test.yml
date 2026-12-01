@@ -1,8 +1,9 @@
-# Test of the weekly topic-pick notification (no video is made):
-# publish a topic page on GitHub Pages -> email the link ->
-# wait N minutes -> if no topic was picked, send a reminder email.
-# Buttons are not wired yet, so the reminder always goes out in this test.
-# Needs repo secrets MAIL_USER, MAIL_APP_PASSWORD, MAIL_TO (see scripts/topic-pick/send_mail.py).
+# Weekly topic pick, test version (fixed test topics, no video is made):
+# commit + publish a topic page on GitHub Pages -> email the link with a
+# one-time code -> wait N minutes -> remind if no topic was picked.
+# Picking: page button -> Worker (worker/pick) -> "Topic picked" workflow.
+# Secrets: MAIL_USER, MAIL_APP_PASSWORD, MAIL_TO (scripts/topic-pick/send_mail.py),
+#          PICK_SECRET (same value as the Worker's). Variable: PICK_API (Worker URL).
 name: Topic pick test
 
 on:
@@ -13,7 +14,7 @@ on:
         default: "5"
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -21,13 +22,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     outputs:
+      round: ${{ steps.round.outputs.round }}
       url: ${{ steps.round.outputs.url }}
     steps:
       - uses: actions/checkout@v5
       - id: round
+        env:
+          PICK_API: ${{ vars.PICK_API }}
         run: |
+          test -n "$PICK_API" || { echo "Repo variable PICK_API (Worker URL) is not set"; exit 1; }
           round="test-$(date -u +%Y%m%d)-${GITHUB_RUN_ID}"
-          python3 scripts/topic-pick/build_page.py "$round" scripts/topic-pick/test-topics.json site
+          python3 scripts/topic-pick/build_page.py "$round" scripts/topic-pick/test-topics.json site "$PICK_API"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898900+github-actions[bot]@users.noreply.github.com"
+          git add "site/pick/$round"
+          git commit -q -m "pick: topics for $round"
+          git push -q
+          echo "round=$round" >> "$GITHUB_OUTPUT"
           echo "url=https://lingyun1010.github.io/lah-video-studio/pick/$round/" >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v5
@@ -44,25 +55,29 @@ jobs:
     environment:
       name: github-pages
       url: ${{ needs.build.outputs.url }}
-    outputs:
-      url: ${{ needs.build.outputs.url }}
     steps:
       - uses: actions/deploy-pages@v5
 
   notify:
-    needs: publish
+    needs: [build, publish]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Email the topic page
         env:
+          ROUND: ${{ needs.build.outputs.round }}
+          URL: ${{ needs.build.outputs.url }}
+          PICK_SECRET: ${{ secrets.PICK_SECRET }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
-        run: python3 scripts/topic-pick/send_mail.py topics "${{ needs.publish.outputs.url }}"
+        run: |
+          code=$(printf '%s' "$ROUND" | openssl dgst -sha256 -hmac "$PICK_SECRET" | awk '{print $NF}' | cut -c1-32)
+          echo "::add-mask::$code"
+          python3 scripts/topic-pick/send_mail.py topics "${URL}#k=${code}"
 
   remind:
-    needs: [publish, notify]
+    needs: [build, notify]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -72,14 +87,18 @@ jobs:
         run: sleep $(( MINUTES * 60 ))
       - name: Remind if no topic was picked
         env:
-          URL: ${{ needs.publish.outputs.url }}
+          ROUND: ${{ needs.build.outputs.round }}
+          URL: ${{ needs.build.outputs.url }}
+          PICK_SECRET: ${{ secrets.PICK_SECRET }}
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
         run: |
-          # Picking will publish choice.json next to the page (not built yet).
-          if curl -sf -o /dev/null "${URL}choice.json"; then
+          git fetch -q origin main
+          if git cat-file -e "origin/main:site/pick/$ROUND/choice.json" 2>/dev/null; then
             echo "Topic already picked, no reminder."
-          else
-            python3 scripts/topic-pick/send_mail.py reminder "$URL"
+            exit 0
           fi
+          code=$(printf '%s' "$ROUND" | openssl dgst -sha256 -hmac "$PICK_SECRET" | awk '{print $NF}' | cut -c1-32)
+          echo "::add-mask::$code"
+          python3 scripts/topic-pick/send_mail.py reminder "${URL}#k=${code}"

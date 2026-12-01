@@ -1,7 +1,8 @@
 """Sends one plain-text + HTML email through Gmail SMTP (app password).
 
-Usage: python3 send_mail.py <kind> <page-url> [--dry-run]
-kind: "topics" (new topics are ready) or "reminder" (no topic picked yet).
+Usage: python3 send_mail.py <kind> <page-url> [topic-title] [--dry-run]
+kind: "topics" (new topics are ready), "reminder" (no topic picked yet)
+      or "picked" (topic received; pass its title).
 
 Env (GitHub secrets, never in the repo, the repo is public):
   MAIL_USER          Gmail address that sends
@@ -24,11 +25,15 @@ TEXT = {
         "提醒：Love At Home 本周选题还没选",
         "本周的视频选题还没选。打开下面的页面点一个就行。",
     ),
+    "picked": (
+        "已收到选题：{title}",
+        "已收到你选的「{title}」，后面会自动完成，完成后再发邮件给你。",
+    ),
 }
 
 
-def build(kind: str, url: str, sender: str, to: str) -> EmailMessage:
-    subject, line = TEXT[kind]
+def build(kind: str, url: str, sender: str, to: str, title: str = "") -> EmailMessage:
+    subject, line = (s.format(title=title) for s in TEXT[kind])
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = f"LAH Video Studio <{sender}>"
@@ -46,11 +51,11 @@ def build(kind: str, url: str, sender: str, to: str) -> EmailMessage:
 
 def main() -> None:
     args = [a for a in sys.argv[1:] if a != "--dry-run"]
-    if len(args) != 2 or args[0] not in TEXT:
+    if len(args) not in (2, 3) or args[0] not in TEXT:
         sys.exit(__doc__)
-    kind, url = args
+    kind, url, title = args[0], args[1], (args[2] if len(args) == 3 else "")
     if "--dry-run" in sys.argv:
-        print(build(kind, url, "sender@example.com", "to@example.com"))
+        print(build(kind, url, "sender@example.com", "to@example.com", title))
         return
     sender, password, to = (os.environ.get(k, "").strip() for k in ("MAIL_USER", "MAIL_APP_PASSWORD", "MAIL_TO"))
     # Google shows app passwords as "abcd efgh ijkl mnop"; the spaces are not part of it.
@@ -67,7 +72,7 @@ def main() -> None:
             smtp.login(sender, password)
         except smtplib.SMTPAuthenticationError as e:
             sys.exit(f"Gmail refused the login ({e.smtp_code}): {e.smtp_error.decode(errors='replace')}")
-        smtp.send_message(build(kind, url, sender, to))
+        smtp.send_message(build(kind, url, sender, to, title))
     print(f"sent {kind} email")
 
 
