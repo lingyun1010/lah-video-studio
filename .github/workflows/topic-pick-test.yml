@@ -39,8 +39,11 @@ jobs:
       - name: Generate topics with Claude Code
         if: inputs.topics != 'test'
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          RAW_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
+          # `claude setup-token` wraps the token over two lines; drop any whitespace a paste kept.
+          export CLAUDE_CODE_OAUTH_TOKEN="$(printf '%s' "$RAW_TOKEN" | tr -d '[:space:]')"
+          echo "token: ${#CLAUDE_CODE_OAUTH_TOKEN} chars, starts with sk-ant-oat: $([[ $CLAUDE_CODE_OAUTH_TOKEN == sk-ant-oat* ]] && echo yes || echo no)"
           npm ci
           npm install -g @anthropic-ai/claude-code
           npm run topics-json -- "$RUNNER_TEMP/topics.json"
