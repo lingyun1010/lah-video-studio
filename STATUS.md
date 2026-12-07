@@ -2,7 +2,7 @@
 
 ## Now (2026-12-07)
 
-- Pick → NotebookLM on the Mac built (decision 14, 2026-12-07): `npm run picked`, `src/picks.ts`, `src/cli/picked.ts`, table `pick_jobs`, workflow `video-made.yml` (email ready/failed), `scripts/install-picked.sh`. Tests + typecheck green, `npm run picked -- --dry` reads the real rounds (12-01 round skipped as older than 4 days). Not yet: launchd job installed, workflow pushed, a real pick run end to end.
+- Pick → NotebookLM on the Mac built (decision 14, 2026-12-07): `npm run picked`, `src/picks.ts`, `src/cli/picked.ts`, table `pick_jobs`, workflow `video-made.yml` (email ready/failed), `scripts/install-picked.sh`. Tests + typecheck green, `npm run picked -- --dry` reads the real rounds (12-01 round skipped as older than 4 days). Pushed (b6669fb), workflow `Video made` active on GitHub, launchd `com.loveathome.video-studio.picked` installed 2026-12-07 (first run exit 0, log `data/picked.log`). Not yet: a real pick run end to end, and the `video-made.yml` email never sent (first real one comes with the next pick).
 - Art-motion sample on the delivery page (2026-12-07): https://lingyun1010.github.io/lah-video-studio/2026-12-01-art-motion-sample/ (same copy as m25kax; not a DB job, so its Drive video `LAH Video Studio/2026-12-01_NDIS-…_新画风样片_ZH_9x16` is not auto-deleted: delete by hand after 2027-01-06).
 - rclone `lahdrive` broke on 2026-12-07 with `invalid_client` (the OAuth client secret had been changed in Google Cloud); Lingyun added a new secret and re-authorised. If it happens again: new secret → `rclone config update lahdrive client_secret …` → `rclone config reconnect lahdrive:`.
 
