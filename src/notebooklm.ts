@@ -115,14 +115,18 @@ export async function generateVideoOverview(input: GenerateInput, cb: GenerateCa
     });
 
     await step("Upload the source document", async () => {
-      // The "Add sources" dialog opens automatically for a new notebook; open it if not.
-      const fileInput = page.locator('input[type="file"]');
-      if (!(await fileInput.count())) {
+      // The "Add sources" dialog opens automatically for a new notebook, but may take a few
+      // seconds to appear: wait for its Upload button, and open the dialog only if it never comes.
+      // (The new UI has no <input type=file> until Upload is clicked.)
+      const upload = page.getByRole("button", { name: rx("upload", "上传") }).or(page.getByText(rx("^upload files?$", "上传文件", "^upload sources$", "上传来源")));
+      const uploadShown = () =>
+        upload.first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false);
+      if (!(await uploadShown()) && !(await page.locator('input[type="file"]').count())) {
         const add = await firstVisible([page.getByRole("button", { name: rx("add source", "添加来源", "添加") })]);
         await add.click();
+        await uploadShown();
       }
       const chooser = page.waitForEvent("filechooser", { timeout: 10_000 }).catch(() => null);
-      const upload = page.getByRole("button", { name: rx("upload", "上传") }).or(page.getByText(rx("^upload files?$", "上传文件", "^upload sources$", "上传来源")));
       if (await upload.first().isVisible().catch(() => false)) await upload.first().click();
       const fc = await chooser;
       if (fc) await fc.setFiles(input.sourceFile);
