@@ -1,4 +1,4 @@
-# Weekly topic pick, test version (fixed test topics, no video is made):
+# Weekly topic pick (scheduled Mondays, or by hand; test = fixed topics):
 # commit + publish a topic page on GitHub Pages -> email the link with a
 # one-time code -> wait N minutes -> remind if no topic was picked.
 # Picking: page button -> Worker (worker/pick) -> "Topic picked" workflow.
@@ -7,11 +7,14 @@
 name: Topic pick test
 
 on:
+  # Monday 9:00 Sydney in summer (AEDT, UTC+11); 8:00 in winter (AEST). GitHub may start it late.
+  schedule:
+    - cron: "0 22 * * 0"
   workflow_dispatch:
     inputs:
       remind_after_minutes:
         description: Minutes to wait before the reminder
-        default: "5"
+        default: "240"
       topics:
         description: "claude = real topics via Claude Code (secret CLAUDE_CODE_OAUTH_TOKEN); test = fixed test topics"
         type: choice
@@ -109,7 +112,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Wait
         env:
-          MINUTES: ${{ inputs.remind_after_minutes }}
+          # Scheduled runs have no inputs: remind after 4 hours.
+          MINUTES: ${{ inputs.remind_after_minutes || '240' }}
         run: sleep $(( MINUTES * 60 ))
       - name: Remind if no topic was picked
         env:
