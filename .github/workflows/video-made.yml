@@ -1,0 +1,34 @@
+# Started from Lingyun's Mac (npm run picked, decision 14) when a picked topic's NotebookLM video is
+# done or failed. Only sends the email: the mail secrets live here, not on the Mac.
+name: Video made
+
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: ready or failed
+        required: true
+      title:
+        description: Topic title
+        required: true
+      url:
+        description: Delivery page (ready) or pick page (failed)
+        required: true
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Email Lingyun
+        env:
+          KIND: ${{ inputs.kind }}
+          TITLE: ${{ inputs.title }}
+          URL: ${{ inputs.url }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+        run: |
+          [[ "$KIND" == ready || "$KIND" == failed ]] || { echo "Bad kind"; exit 1; }
+          [[ "$URL" == https://lingyun1010.github.io/lah-video-studio/* ]] || { echo "Bad url"; exit 1; }
+          python3 scripts/topic-pick/send_mail.py "$KIND" "$URL" "$TITLE"

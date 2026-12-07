@@ -1,6 +1,6 @@
 # Started by the pick Worker (worker/pick) after it checked the email link's code.
 # Records the choice once (site/pick/<round>/choice.json), republishes Pages and
-# emails a receipt. Video generation after the pick is not wired yet.
+# emails a receipt. The video is made on Lingyun's Mac (npm run picked, decision 14).
 name: Topic picked
 
 on:

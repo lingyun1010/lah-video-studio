@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "deliver": "tsx --env-file-if-exists=.env src/cli/deliver.ts",
     "page": "tsx --env-file-if-exists=.env src/cli/page.ts",
+    "picked": "tsx --env-file-if-exists=.env src/cli/picked.ts",
     "topics-json": "tsx --env-file-if-exists=.env src/cli/topics-json.ts"
   },
   "type": "module",

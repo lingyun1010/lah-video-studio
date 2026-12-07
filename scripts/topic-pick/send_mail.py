@@ -1,8 +1,9 @@
 """Sends one plain-text + HTML email through Gmail SMTP (app password).
 
 Usage: python3 send_mail.py <kind> <page-url> [topic-title] [--dry-run]
-kind: "topics" (new topics are ready), "reminder" (no topic picked yet)
-      or "picked" (topic received; pass its title).
+kind: "topics" (new topics are ready), "reminder" (no topic picked yet),
+      "picked" (topic received; pass its title), "ready" (video made on the Mac;
+      url = delivery page) or "failed" (video failed on the Mac; url = pick page).
 
 Env (GitHub secrets, never in the repo, the repo is public):
   MAIL_USER          Gmail address that sends
@@ -27,9 +28,19 @@ TEXT = {
     ),
     "picked": (
         "已收到选题：{title}",
-        "已收到你选的「{title}」，后面会自动完成，完成后再发邮件给你。",
+        "已收到你选的「{title}」。Lingyun 的 Mac 开着时会自动用 NotebookLM 做视频，做好后再发邮件给你。",
+    ),
+    "ready": (
+        "视频做好了，请先审片：{title}",
+        "「{title}」的视频已经用 NotebookLM 做好，并上传到 Google Drive。发布前请完整看一遍，核对事实、数字和联系方式。",
+    ),
+    "failed": (
+        "视频制作失败：{title}",
+        "「{title}」的视频在 Mac 上制作失败了。打开 http://localhost:4310 查看原因并点 Retry。",
     ),
 }
+
+BUTTON = {"ready": "打开交付页", "failed": "打开选题页"}
 
 
 def build(kind: str, url: str, sender: str, to: str, title: str = "") -> EmailMessage:
@@ -42,7 +53,7 @@ def build(kind: str, url: str, sender: str, to: str, title: str = "") -> EmailMe
     msg.add_alternative(
         f'<p>{html.escape(line)}</p><p><a href="{html.escape(url)}" '
         f'style="display:inline-block;background:#B5523B;color:#fff;padding:10px 18px;'
-        f'border-radius:8px;text-decoration:none">打开选题页</a></p>'
+        f'border-radius:8px;text-decoration:none">{BUTTON.get(kind, "打开选题页")}</a></p>'
         f'<p style="color:#7A6F66;font-size:13px">{html.escape(url)}</p>',
         subtype="html",
     )

@@ -83,6 +83,12 @@ CREATE TABLE IF NOT EXISTS topics (
   time_sensitive INTEGER NOT NULL,
   created_at TEXT NOT NULL
 );
+-- Topic picks from GitHub already turned into a job on this Mac (decision 14).
+CREATE TABLE IF NOT EXISTS pick_jobs (
+  round TEXT PRIMARY KEY,
+  job_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
 `);
 
 const now = () => new Date().toISOString();
@@ -154,4 +160,13 @@ export function recentTopicTitles(limit = 20): string[] {
     .prepare("SELECT topic FROM jobs UNION SELECT title_en FROM topics ORDER BY 1 DESC LIMIT ?")
     .all(limit) as { topic: string }[];
   return rows.map((r) => r.topic);
+}
+
+export function handledPickRounds(): Set<string> {
+  const rows = db.prepare("SELECT round FROM pick_jobs").all() as { round: string }[];
+  return new Set(rows.map((r) => r.round));
+}
+
+export function recordPickJob(round: string, jobId: string) {
+  db.prepare("INSERT INTO pick_jobs (round, job_id, created_at) VALUES (?, ?, ?)").run(round, jobId, now());
 }

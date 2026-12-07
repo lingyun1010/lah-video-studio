@@ -24,26 +24,32 @@ const progress = (id: string) => (msg: string) => {
   updateJob(id, { step: msg });
 };
 
-/** Step 1: create the job and have Claude research and write the source document. */
+/** Step 1: create the job and have Claude research and write the source document (in the background). */
 export function startJob(input: Parameters<typeof createJob>[0]): Job {
   const job = createJob(input);
-  fs.mkdirSync(jobDir(job.id), { recursive: true });
-  void (async () => {
-    try {
-      const purged = await purgeExpiredVideos(config.retentionDays);
-      if (purged) log(job.id, `Cleaned up ${purged} expired video(s)`);
-      progress(job.id)("Claude is researching official sources and writing the source document");
-      const doc = await writeSourceDoc(
-        { topic: job.topic, coreQuestion: job.core_question, language: job.language },
-        progress(job.id),
-      );
-      updateJob(job.id, { source_doc: doc, status: "awaiting_approval", step: "Source document ready: review and approve" });
-      log(job.id, "Source document ready for review");
-    } catch (err) {
-      fail(job.id, err);
-    }
-  })();
+  void draftSourceDoc(job.id);
   return job;
+}
+
+/** Claude researches official sources and writes the source document. Resolves true when it is ready for review. */
+export async function draftSourceDoc(id: string): Promise<boolean> {
+  const job = getJob(id)!;
+  fs.mkdirSync(jobDir(id), { recursive: true });
+  try {
+    const purged = await purgeExpiredVideos(config.retentionDays);
+    if (purged) log(id, `Cleaned up ${purged} expired video(s)`);
+    progress(id)("Claude is researching official sources and writing the source document");
+    const doc = await writeSourceDoc(
+      { topic: job.topic, coreQuestion: job.core_question, language: job.language },
+      progress(id),
+    );
+    updateJob(id, { source_doc: doc, status: "awaiting_approval", step: "Source document ready: review and approve" });
+    log(id, "Source document ready for review");
+    return true;
+  } catch (err) {
+    fail(id, err);
+    return false;
+  }
 }
 
 // NotebookLM runs in one Chrome profile, so videos are generated one at a time.
@@ -58,8 +64,25 @@ export function approveAndGenerate(id: string, editedDoc?: string): Job {
   if (!doc) throw new Error("No source document");
   updateJob(id, { source_doc: doc, status: "generating", error: null, step: "Waiting for NotebookLM (queued)" });
   log(id, "Source document approved");
-  queue = queue.then(() => runVideo(id)).catch(() => {});
+  void enqueueVideo(id);
   return getJob(id)!;
+}
+
+/**
+ * Topic-pick flow (decision 14): no source-document gate, the finished video goes to Lingyun for review.
+ * Resolves when the job is done or failed.
+ */
+export async function generateWithoutReview(id: string): Promise<void> {
+  updateJob(id, { status: "generating", error: null, step: "Waiting for NotebookLM (queued)" });
+  log(id, "Source document not reviewed: started from a GitHub topic pick (decision 14)");
+  await enqueueVideo(id);
+}
+
+/** Runs NotebookLM → compose → copy → deliver after the jobs already queued. Resolves when this job ends (done or failed). */
+export function enqueueVideo(id: string): Promise<void> {
+  const next = queue.then(() => runVideo(id));
+  queue = next.catch(() => {});
+  return next;
 }
 
 async function runVideo(id: string) {

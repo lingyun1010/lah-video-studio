@@ -30,6 +30,7 @@ npm start                 # 打开 http://localhost:4310
 可选：
 
 - **每周一 08:00 自动生成选题**：`./scripts/install-weekly.sh`（会安装一个 launchd 任务，卸载命令写在脚本开头）。
+- **在邮件/选题页选好题后自动用 NotebookLM 做视频**：`./scripts/install-picked.sh`（launchd，Mac 醒着时每 15 分钟检查一次 GitHub 上的新选题；手动跑：`npm run picked`，只看不做：`npm run picked -- --dry`）。这条路不需要批准来源文档，做好后发邮件给 Lingyun 审片（decision 14）。超过 4 天的选题会跳过，请在 web UI 手动做。正在做时不要在 web UI 里同时生成视频（共用一个 Chrome profile）。
 - **自动传 Google Drive**：`brew install rclone`，再运行 `rclone config create lahdrive drive scope=drive.file` 并在浏览器里授权。上传目标可以用 `.env` 里的 `RCLONE_REMOTE` 修改（默认 `lahdrive:LAH Video Studio`）。不要用 Google Drive for desktop 的文件夹，studio 写不进去。
 - **品牌信息**：在 `prompts/brand.md` 里填已核实的电话、邮箱和网址。Claude 写资料和文案时只会用这里的信息。
 

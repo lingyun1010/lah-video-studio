@@ -9,13 +9,14 @@ npm start             # http://localhost:4310 (binds 127.0.0.1 only)
 npm run login         # one-time Google sign-in for data/chrome-profile
 npm run compose -- raw.mp4 ZH 9x16 out.mp4
 npm run weekly        # topic suggestions + 7-day cleanup
+npm run picked        # make NotebookLM videos for new GitHub topic picks (--dry to list)
 npm test && npm run typecheck
 ```
 
 ## Rules
 
 - Never auto-publish to any platform (SOP: human approval before publishing). Drafts only (e.g. WeChat 公众号 draft box).
-- Local web UI: the source document must be approved by a human before NotebookLM runs. GitHub Actions flow: no source-document gate; the finished video goes to Lingyun for review first (`docs/decisions.md` 13).
+- Local web UI: the source document must be approved by a human before NotebookLM runs. Topic-pick flow (GitHub pick → `npm run picked` on the Mac): no source-document gate; the finished video goes to Lingyun for review first (`docs/decisions.md` 13, 14).
 - NotebookLM auto-confirm must never click delete/remove buttons.
-- Ask before installing the launchd job (`scripts/install-weekly.sh`) or creating/pushing a GitHub repo.
+- Ask before installing a launchd job (`scripts/install-weekly.sh`, `scripts/install-picked.sh`) or creating/pushing a GitHub repo.
 - `data/` (db, videos, Chrome profile with Google session) and `.env` are gitignored; never commit them.
