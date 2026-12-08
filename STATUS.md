@@ -3,7 +3,8 @@
 ## Now (2026-12-08)
 
 - Brands split (decision 15): `brands/loveathome/` (assets + prompts) and `brands/yunyun/` (云云AI进化录). New `npm run yunyun -- <source.md> [--focus …] [--raw …]`; `npm run compose` takes a brand. First yunyun video: Every newsletter "The Secrets to Getting Your Company to Adopt AI" (2026-12-07) → `data/every/2026-12-07-company-ai-adoption/…_云云版.mp4` (75.7 s), notebook https://notebook.google.com/notebook/6474756f-54ad-4fe8-8208-24940302bac9. `~/Desktop/loveathome` is no longer read by the studio.
-- 云云 小红书 copy page (decision 16): `npm run yunyun-page`; first page https://lingyun1010.github.io/lah-video-studio/yunyun/2026-12-08-company-ai-adoption/ . Cover (with Lingyun's photo) stays local: `data/yunyun/company-ai-adoption/cover/`.
+- 云云 小红书 copy page (decision 16): `npm run yunyun-page`; first page https://lingyun1010.github.io/lah-video-studio/yunyun/2026-12-08-company-ai-adoption/ . Cover (with Lingyun's photo) stays local: `data/yunyun/company-ai-adoption/cover/`. Cover template (uncommitted): `brands/yunyun/design/cover/` (`cutout.swift` = macOS Vision person cutout, `cover.html` + `cover.mjs` render 1080x1440).
+- Open (2026-12-08): Lingyun finds the yunyun NotebookLM video too static (no animation); next: change `brands/yunyun/prompts/notebooklm.md` / NotebookLM options and regenerate.
 
 ## 2026-12-07
 
