@@ -13,7 +13,8 @@
     "page": "tsx --env-file-if-exists=.env src/cli/page.ts",
     "picked": "tsx --env-file-if-exists=.env src/cli/picked.ts",
     "topics-json": "tsx --env-file-if-exists=.env src/cli/topics-json.ts",
-    "yunyun": "tsx --env-file-if-exists=.env src/cli/yunyun.ts"
+    "yunyun": "tsx --env-file-if-exists=.env src/cli/yunyun.ts",
+    "yunyun-page": "tsx --env-file-if-exists=.env src/cli/yunyun-page.ts"
   },
   "type": "module",
   "dependencies": {

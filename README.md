@@ -55,6 +55,14 @@ npm run yunyun -- 来源.md --focus "这次要讲清楚的几点"
 
 NotebookLM 生成约 1 分钟的中文竖屏视频，然后剪掉 NotebookLM 片尾，加上云云的水印和结尾。输出在 `data/yunyun/<来源文件名>/`。这条流程不建 job，不传 Google Drive，不生成 delivery page，也不碰 git。已经有 NotebookLM 原片、只想重新剪的话，加 `--raw notebooklm.mp4`。
 
+小红书文案网页（decision 16）：把文案写成 JSON（`slug`、`date`、`topic`、`titles`、`body`、`tags`、`source`），然后：
+
+```bash
+npm run yunyun-page -- data/yunyun/<slug>/xhs.json --push
+```
+
+页面地址是 `https://lingyun1010.github.io/lah-video-studio/yunyun/<slug>/`，所有文案列表在 `/yunyun/`。页面上只放文案：封面带你的照片，不上传到这个 public repo。
+
 手动剪一个已有的 NotebookLM 视频：
 
 ```bash

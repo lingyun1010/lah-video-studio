@@ -9,6 +9,7 @@ npm start             # http://localhost:4310 (binds 127.0.0.1 only)
 npm run login         # one-time Google sign-in for data/chrome-profile
 npm run compose -- raw.mp4 ZH 9x16 out.mp4 [loveathome|yunyun]
 npm run yunyun -- source.md --focus "…"   # 云云AI进化录: own source doc → NotebookLM → yunyun outro
+npm run yunyun-page -- post.json --push    # 云云 小红书 copy page → site/yunyun/<slug>/
 npm run weekly        # topic suggestions + 7-day cleanup
 npm run picked        # make NotebookLM videos for new GitHub topic picks (--dry to list)
 npm test && npm run typecheck
