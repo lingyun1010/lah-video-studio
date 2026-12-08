@@ -1,6 +1,10 @@
 # STATUS
 
-## Now (2026-12-07)
+## Now (2026-12-08)
+
+- Brands split (decision 15): `brands/loveathome/` (assets + prompts) and `brands/yunyun/` (云云AI进化录). New `npm run yunyun -- <source.md> [--focus …] [--raw …]`; `npm run compose` takes a brand. First yunyun video: Every newsletter "The Secrets to Getting Your Company to Adopt AI" (2026-12-07) → `data/every/2026-12-07-company-ai-adoption/…_云云版.mp4` (75.7 s), notebook https://notebook.google.com/notebook/6474756f-54ad-4fe8-8208-24940302bac9. `~/Desktop/loveathome` is no longer read by the studio.
+
+## 2026-12-07
 
 - Weekly pick scheduled (2026-12-07): Mondays 9:00 Sydney (cron `0 22 * * 0` UTC; 8:00 in AEST winter), reminder after 4 h. First real pick 2026-12-07 (round 20261207-47732258974, topic 2 CHSP vs Support at Home) → job `2026-12-07-n1fade`, done after two retries by hand: (1) upload step failed because the Add sources dialog opens late in the new UI (fixed 2cc1995: wait for the Upload button); (2) `writePublishing` (claude -p) hit the 10 min timeout once with no output, cause unknown, the retry took about 1 min. Delivery page https://lingyun1010.github.io/lah-video-studio/2026-12-07-n1fade/ (first Pages deploy failed with "try again later", rerun OK); ready email sent by hand via `video-made.yml`. Leftover empty notebook from the failed try: https://notebook.google.com/notebook/00a65546-3424-4508-a72d-4314f3564669 (delete by hand).
 

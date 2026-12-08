@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildComposeArgs, findEndCardStart, parseSignalstats } from "./compose.ts";
+import path from "node:path";
+import { buildComposeArgs, findEndCardStart, outroPath, parseSignalstats, watermarkPath } from "./compose.ts";
 
 describe("findEndCardStart", () => {
   it("returns where the trailing run of uniform frames begins", () => {
@@ -80,5 +81,22 @@ describe("buildComposeArgs", () => {
   it("fits landscape videos to 1920x1080", () => {
     const graph = buildComposeArgs({ ...base, aspect: "16x9" }).join(" ");
     expect(graph).toContain("scale=1920:1080");
+  });
+});
+
+describe("brand assets", () => {
+  it("prefers the .mov outro (voice-over) and falls back to .mp4", () => {
+    expect(path.basename(outroPath("ZH", "9x16", "loveathome"))).toBe("outro_ZH_9x16.mov");
+    expect(path.basename(outroPath("EN", "16x9", "loveathome"))).toBe("outro_EN_16x9.mp4");
+  });
+
+  it("uses the brand's own outro and watermark", () => {
+    expect(outroPath("ZH", "9x16", "yunyun")).toContain(path.join("brands", "yunyun", "assets"));
+    expect(watermarkPath("yunyun")).toContain(path.join("brands", "yunyun", "assets"));
+    expect(watermarkPath()).toContain(path.join("brands", "loveathome", "assets"));
+  });
+
+  it("fails clearly when a brand has no outro for that format", () => {
+    expect(() => outroPath("EN", "16x9", "yunyun")).toThrow(/No outro for EN 16x9/);
   });
 });

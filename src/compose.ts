@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { config, type Aspect, type Language } from "./config.ts";
+import { config, type Aspect, type Brand, type Language } from "./config.ts";
 
 const run = promisify(execFile);
 
@@ -11,21 +11,20 @@ export const frameSize: Record<Aspect, { w: number; h: number }> = {
   "16x9": { w: 1920, h: 1080 },
 };
 
-/** Outro clip per language and aspect. The Chinese vertical one has a voice-over, so it wins when present. */
-export function outroPath(language: Language, aspect: Aspect, assetsDir = config.assetsDir): string {
-  const candidates =
-    language === "ZH" && aspect === "9x16"
-      ? ["结尾竖版中文带语音.mov", "LoveAtHome_outro_ZH_9x16.mp4"]
-      : [`LoveAtHome_outro_${language}_${aspect}.mp4`];
-  for (const name of candidates) {
-    const p = path.join(assetsDir, name);
+export const assetsDir = (brand: Brand = "loveathome", brandsDir = config.brandsDir) => path.join(brandsDir, brand, "assets");
+
+/** Outro clip per brand, language and aspect: outro_<LANG>_<aspect>.mov wins over .mp4 (the .mov ones have a voice-over). */
+export function outroPath(language: Language, aspect: Aspect, brand: Brand = "loveathome", brandsDir = config.brandsDir): string {
+  const dir = assetsDir(brand, brandsDir);
+  for (const ext of ["mov", "mp4"]) {
+    const p = path.join(dir, `outro_${language}_${aspect}.${ext}`);
     if (fs.existsSync(p)) return p;
   }
-  throw new Error(`No outro found for ${language} ${aspect} in ${assetsDir}`);
+  throw new Error(`No outro for ${language} ${aspect} in ${dir}`);
 }
 
-export function watermarkPath(assetsDir = config.assetsDir): string {
-  const p = path.join(assetsDir, "watermark_badge.png");
+export function watermarkPath(brand: Brand = "loveathome", brandsDir = config.brandsDir): string {
+  const p = path.join(assetsDir(brand, brandsDir), "watermark_badge.png");
   if (!fs.existsSync(p)) throw new Error(`Watermark not found: ${p}`);
   return p;
 }
@@ -167,6 +166,7 @@ export async function composeVideo(opts: {
   language: Language;
   aspect: Aspect;
   out: string;
+  brand?: Brand;
   onProgress?: (msg: string) => void;
 }): Promise<{ cut: number; duration: number }> {
   const raw = await probe(opts.raw);
@@ -176,7 +176,7 @@ export async function composeVideo(opts: {
       ? `Trimming NotebookLM end card: keeping 0–${cut.toFixed(1)}s of ${raw.duration.toFixed(1)}s`
       : "No NotebookLM end card detected; keeping the whole video",
   );
-  const outro = outroPath(opts.language, opts.aspect);
+  const outro = outroPath(opts.language, opts.aspect, opts.brand);
   const outroInfo = await probe(outro);
   const args = buildComposeArgs({
     raw: opts.raw,
@@ -185,7 +185,7 @@ export async function composeVideo(opts: {
     outro,
     outroDuration: outroInfo.duration,
     outroHasAudio: outroInfo.hasAudio,
-    watermark: watermarkPath(),
+    watermark: watermarkPath(opts.brand),
     aspect: opts.aspect,
     out: opts.out,
   });

@@ -32,27 +32,38 @@ npm start                 # 打开 http://localhost:4310
 - **每周一 08:00 自动生成选题**：`./scripts/install-weekly.sh`（会安装一个 launchd 任务，卸载命令写在脚本开头）。
 - **在邮件/选题页选好题后自动用 NotebookLM 做视频**：`./scripts/install-picked.sh`（launchd，Mac 醒着时每 15 分钟检查一次 GitHub 上的新选题；手动跑：`npm run picked`，只看不做：`npm run picked -- --dry`）。这条路不需要批准来源文档，做好后发邮件给 Lingyun 审片（decision 14）。超过 4 天的选题会跳过，请在 web UI 手动做。正在做时不要在 web UI 里同时生成视频（共用一个 Chrome profile）。
 - **自动传 Google Drive**：`brew install rclone`，再运行 `rclone config create lahdrive drive scope=drive.file` 并在浏览器里授权。上传目标可以用 `.env` 里的 `RCLONE_REMOTE` 修改（默认 `lahdrive:LAH Video Studio`）。不要用 Google Drive for desktop 的文件夹，studio 写不进去。
-- **品牌信息**：在 `prompts/brand.md` 里填已核实的电话、邮箱和网址。Claude 写资料和文案时只会用这里的信息。
+- **品牌信息**：在 `brands/loveathome/prompts/brand.md` 里填已核实的电话、邮箱和网址。Claude 写资料和文案时只会用这里的信息。
 
 ## 素材
 
-`ASSETS_DIR`（默认 `~/Desktop/loveathome`）需要包含：
+每个品牌一个文件夹（decision 15），都在 git 里：
 
-| 文件 | 用途 |
+| 文件夹 | 内容 |
 |---|---|
-| `watermark_badge.png` | 右下角水印 |
-| `LoveAtHome_outro_{EN,ZH}_{16x9,9x16}.mp4` | 结尾 outro |
-| `结尾竖版中文带语音.mov` | 中文竖屏的 outro（带语音，存在时优先使用） |
+| `brands/loveathome/` | Love At Home：`assets/`（`watermark_badge.png`、`outro_{EN,ZH}_{16x9,9x16}.mp4`、带语音的 `outro_ZH_9x16.mov`）和 `prompts/`（选题、来源文档、NotebookLM、文案） |
+| `brands/yunyun/` | 云云AI进化录：`assets/`（结尾 `outro_ZH_9x16.mov`、水印、logo）、`prompts/notebooklm.md`、`design/`（结尾和水印的源文件） |
+
+同一个品牌、语言和画幅，`.mov` 结尾（带语音）优先于 `.mp4`。换结尾就直接替换 `assets/` 里对应的文件。
+
+## 云云AI进化录
+
+自己写好一份来源文档（Markdown，第一行 `# 标题`），然后：
+
+```bash
+npm run yunyun -- 来源.md --focus "这次要讲清楚的几点"
+```
+
+NotebookLM 生成约 1 分钟的中文竖屏视频，然后剪掉 NotebookLM 片尾，加上云云的水印和结尾。输出在 `data/yunyun/<来源文件名>/`。这条流程不建 job，不传 Google Drive，不生成 delivery page，也不碰 git。已经有 NotebookLM 原片、只想重新剪的话，加 `--raw notebooklm.mp4`。
 
 手动剪一个已有的 NotebookLM 视频：
 
 ```bash
-npm run compose -- raw.mp4 ZH 9x16 final.mp4
+npm run compose -- raw.mp4 ZH 9x16 final.mp4            # 默认 loveathome；最后加 yunyun 用云云的结尾
 ```
 
 ## Prompts
 
-`prompts/` 下的文件来自 SOP，可以直接改：`topics.md`（Prompt A）、`source-doc.md`（Prompt B）、`notebooklm.md`（NotebookLM instructions）、`publishing.md`（Prompt C）、`brand.md`（品牌信息）。
+`brands/loveathome/prompts/` 下的文件来自 SOP，可以直接改：`topics.md`（Prompt A）、`source-doc.md`（Prompt B）、`notebooklm.md`（NotebookLM instructions）、`publishing.md`（Prompt C）、`brand.md`（品牌信息）。
 
 ## Claude 是怎么调用的
 

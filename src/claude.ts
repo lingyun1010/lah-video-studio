@@ -4,8 +4,8 @@ import { z } from "zod";
 import { runClaude, runClaudeJson } from "./claude-cli.ts";
 import { config, languageName, type Language } from "./config.ts";
 
-export function loadPrompt(name: string, vars: Record<string, string>): string {
-  const raw = fs.readFileSync(path.join(config.promptsDir, `${name}.md`), "utf8");
+export function loadPrompt(name: string, vars: Record<string, string>, dir = config.promptsDir): string {
+  const raw = fs.readFileSync(path.join(dir, `${name}.md`), "utf8");
   return raw.replace(/\{\{(\w+)\}\}/g, (_, key: string) => vars[key] ?? `{{${key}}}`);
 }
 

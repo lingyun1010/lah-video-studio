@@ -7,13 +7,14 @@ const dataDir = process.env.DATA_DIR || path.join(root, "data");
 
 export const config = {
   root,
-  promptsDir: path.join(root, "prompts"),
+  /** One folder per brand (decision 15): brands/<brand>/{assets,prompts}. Love At Home is the default. */
+  brandsDir: path.join(root, "brands"),
+  promptsDir: path.join(root, "brands", "loveathome", "prompts"),
   publicDir: path.join(root, "public"),
   dataDir,
   dbPath: path.join(dataDir, "studio.db"),
   jobsDir: path.join(dataDir, "jobs"),
   chromeProfileDir: path.join(dataDir, "chrome-profile"),
-  assetsDir: process.env.ASSETS_DIR || "/Users/lingyunzhao/Desktop/loveathome",
   /** Finished videos + copy go to <shareDir>/<date_topic>/ locally... */
   shareDir: process.env.SHARE_DIR || path.join(dataDir, "share"),
   /** ...and are uploaded with rclone to this Google Drive folder ("remote:path"); share it with Love At Home. */
@@ -32,6 +33,9 @@ export const config = {
 };
 
 export type Language = "EN" | "ZH";
+/** loveathome: the Love At Home pipeline. yunyun: Lingyun's own account 云云AI进化录. */
+export type Brand = "loveathome" | "yunyun";
+export const brands: Brand[] = ["loveathome", "yunyun"];
 export type Aspect = "9x16" | "16x9";
 
 export const languageName: Record<Language, string> = {

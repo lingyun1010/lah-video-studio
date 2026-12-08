@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}body{font-family:"PingFang SC",sans-serif;width:1080px;height:1920px;overflow:hidden}
+.f{width:1080px;height:1920px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ background:#faf7f0;background-image:radial-gradient(#d9d2c3 2px,transparent 2px);background-size:40px 40px;color:#1d2433}
+.logo svg{width:300px;height:300px}
+.name{font-size:104px;font-weight:700;letter-spacing:6px;margin-top:56px}
+.tag{font-size:46px;margin-top:36px;line-height:1.6;color:#4a5568}
+.hl{background:linear-gradient(transparent 60%,#bff3ec 60%);background-size:0% 100%;background-repeat:no-repeat}
+.cta{font-size:50px;font-weight:600;margin-top:110px;padding:30px 70px;border-radius:999px;background:#fff;border:4px solid #1d2433;box-shadow:10px 10px 0 #21D4C4}
+.sub{font-size:36px;margin-top:40px;color:#1d2433;opacity:.75}
+.logo{animation:pop .7s cubic-bezier(.3,1.5,.5,1) both}
+.trend{stroke-dasharray:200;animation:draw .6s ease-out .5s both}
+.name{animation:up .6s ease-out .35s both}
+.tag{animation:up .6s ease-out .75s both}
+.hl{animation:hl .6s ease-out 1.3s both}
+.cta{animation:press .6s cubic-bezier(.3,1.4,.5,1) 1.6s both}
+.sub{animation:fade .6s ease-out 2.1s both}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes draw{from{stroke-dashoffset:200}to{stroke-dashoffset:0}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes hl{to{background-size:100% 100%}}
+@keyframes press{from{transform:translate(10px,10px) scale(.9);box-shadow:0 0 0 #21D4C4;opacity:0}to{transform:none;box-shadow:10px 10px 0 #21D4C4;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:.75}}</style></head><body><div class="f"><div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#21D4C4"/></linearGradient></defs>
+  <rect x="8" y="8" width="224" height="224" rx="56" fill="url(#g)"/>
+  <path d="M62 150a30 30 0 0 1 6-59 42 42 0 0 1 80-10 34 34 0 0 1 30 69z" fill="#fff"/>
+  <path class="trend" d="M78 136l28-26 20 16 34-36" fill="none" stroke="#2F6BFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M146 88h16v16" fill="none" stroke="#2F6BFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</div><div class="name">云云AI进化录</div>
+<div class="tag">帮助<span class="hl">悉尼本地企业</span><br>把 AI 和数字化真正用起来</div>
+<div class="cta">关注我 · 有需要欢迎私信</div><div class="sub">AI 落地 ｜ 流程自动化 ｜ 数字化转型</div></div></body></html>
