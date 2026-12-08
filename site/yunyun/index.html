@@ -16,7 +16,7 @@ button.done{background:#2BB673;color:#fff}
 ul{list-style:none;padding:0;margin:0}li a{display:block;padding:14px 0;border-top:1px dashed #d9d2c3;color:#1d2433;text-decoration:none;font-size:17px}
 li:first-child a{border-top:0}li small{display:block;color:#889;font-size:13px}.src{font-size:13px;color:#667;margin-top:10px}</style></head><body><main>
 <header><img src="logo.svg" alt=""><div><b>云云AI进化录</b><span>小红书文案</span></div></header>
-<section><h2>全部文案</h2><ul><li><a href="2026-12-08-company-ai-adoption/">只有你会用AI？4招让全公司用起来<small>2026-12-08</small></a></li></ul></section></main><script>document.querySelectorAll("button[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+<section><h2>全部文案</h2><ul><li><a href="2026-12-08-company-ai-adoption/">只有你会用AI？4招让全公司用起来<small>2026-12-08</small></a></li><li><a href="2026-12-08-claude-tips-1/">打开 Claude 不知道说啥？3 招明天上班就能用<small>2026-12-08</small></a></li></ul></section></main><script>document.querySelectorAll("button[data-copy]").forEach((b) => b.addEventListener("click", async () => {
   const text = document.getElementById(b.dataset.copy).textContent;
   try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
   const label = b.textContent; b.textContent = "已复制"; b.classList.add("done");
